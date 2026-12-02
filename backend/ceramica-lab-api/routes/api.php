@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\SubmissaoController;
 use App\Http\Controllers\Api\SubmissaoEtapaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\PostController;
 
 Route::get('/temas', [TemaController::class, 'index']);
 
@@ -36,3 +37,6 @@ Route::post('/chat/enviar', [ChatController::class, 'enviar']);
 
 Route::get('/chat/{id}', [ChatController::class, 'historico']);
 
+Route::get('/posts', [PostController::class, 'index']);
+
+Route::post('/posts', [PostController::class, 'store']);
