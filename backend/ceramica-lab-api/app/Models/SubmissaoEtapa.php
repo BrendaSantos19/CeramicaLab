@@ -12,8 +12,8 @@ class SubmissaoEtapa extends Model
 
     protected $fillable = [
         'submissao_id',
-        'tipo_etapa',
         'upload_id',
+        'tipo_etapa',
         'feedback',
         'pontos',
         'data_avaliacao'
@@ -21,11 +21,17 @@ class SubmissaoEtapa extends Model
 
     public function submissao()
     {
-        return $this->belongsTo(UtilizadorSubmissao::class, 'submissao_id');
+        return $this->belongsTo(
+            UtilizadorSubmissao::class,
+            'submissao_id'
+        );
     }
 
     public function upload()
     {
-        return $this->belongsTo(Upload::class, 'upload_id');
+        return $this->belongsTo(
+            Upload::class,
+            'upload_id'
+        );
     }
 }

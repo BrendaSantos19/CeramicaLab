@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\CriarEtapaRequest;
+use App\Models\SubmissaoEtapa;
+use App\Models\UtilizadorSubmissao;
+
+class SubmissaoEtapaController extends Controller
+{
+    public function store(
+        CriarEtapaRequest $request
+    )
+    {
+        $etapa = SubmissaoEtapa::create([
+            'submissao_id' => $request->submissao_id,
+            'upload_id' => $request->upload_id,
+            'tipo_etapa' => $request->tipo_etapa,
+            'feedback' => 'Feedback de teste',
+            'pontos' => rand(20, 30),
+            'data_avaliacao' => now()
+        ]);
+
+        $submissao = UtilizadorSubmissao::findOrFail(
+            $request->submissao_id
+        );
+
+        $quantidadeEtapas = SubmissaoEtapa::where(
+            'submissao_id',
+            $request->submissao_id
+        )->count();
+
+        if ($quantidadeEtapas == 1) {
+            $submissao->percentagem_conclusao = 33.33;
+        }
+
+        if ($quantidadeEtapas == 2) {
+            $submissao->percentagem_conclusao = 66.67;
+        }
+
+        if ($quantidadeEtapas >= 3) {
+            $submissao->percentagem_conclusao = 100;
+            $submissao->estado_geral = 'Concluido';
+
+            $submissao->pontuacao_final =
+                SubmissaoEtapa::where(
+                    'submissao_id',
+                    $request->submissao_id
+                )->sum('pontos');
+        }
+
+        $submissao->save();
+
+        return response()->json([
+            'message' => 'Etapa criada.',
+            'data' => $etapa
+        ], 201);
+    }
+}

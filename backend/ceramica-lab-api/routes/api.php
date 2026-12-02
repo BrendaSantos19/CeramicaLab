@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\TemaController;
 use App\Http\Controllers\Api\ModeloController;
 use App\Http\Controllers\Api\PerfilController;
 use App\Http\Controllers\Api\SubmissaoController;
+use App\Http\Controllers\Api\SubmissaoEtapaController;
 
 Route::get('/temas', [TemaController::class, 'index']);
 
@@ -24,3 +25,5 @@ Route::get('/submissoes', [SubmissaoController::class, 'index']);
 Route::get('/submissoes/{id}', [SubmissaoController::class, 'show']);
 
 Route::post('/submissoes', [SubmissaoController::class, 'store']);
+
+Route::post('/etapas', [SubmissaoEtapaController::class, 'store']);
