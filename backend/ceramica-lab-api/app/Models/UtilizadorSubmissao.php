@@ -21,7 +21,7 @@ class UtilizadorSubmissao extends Model
 
     public function utilizador()
     {
-        return $this->belongsTo(Utilizador::class);
+        return $this->belongsTo(Utilizador::class, 'utilizador_id');
     }
 
     public function modelo()

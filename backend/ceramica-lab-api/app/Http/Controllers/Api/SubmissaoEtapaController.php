@@ -13,6 +13,22 @@ class SubmissaoEtapaController extends Controller
         CriarEtapaRequest $request
     )
     {
+        $etapaExistente = SubmissaoEtapa::where(
+            'submissao_id',
+            $request->submissao_id
+        )
+        ->where(
+            'tipo_etapa',
+            $request->tipo_etapa
+        )
+        ->exists();
+
+        if ($etapaExistente) {
+            return response()->json([
+                'message' => 'Esta etapa já foi submetida.'
+            ], 400);
+        }
+
         $etapa = SubmissaoEtapa::create([
             'submissao_id' => $request->submissao_id,
             'upload_id' => $request->upload_id,
@@ -25,6 +41,12 @@ class SubmissaoEtapaController extends Controller
         $submissao = UtilizadorSubmissao::findOrFail(
             $request->submissao_id
         );
+
+        if ($submissao->percentagem_conclusao == 100) {
+                return response()->json([
+                    'message' => 'Submissão já concluída.'
+                ], 400);
+            }
 
         $quantidadeEtapas = SubmissaoEtapa::where(
             'submissao_id',
@@ -39,7 +61,7 @@ class SubmissaoEtapaController extends Controller
             $submissao->percentagem_conclusao = 66.67;
         }
 
-        if ($quantidadeEtapas >= 3) {
+        if ($quantidadeEtapas == 3) {
             $submissao->percentagem_conclusao = 100;
             $submissao->estado_geral = 'Concluido';
 
@@ -48,6 +70,14 @@ class SubmissaoEtapaController extends Controller
                     'submissao_id',
                     $request->submissao_id
                 )->sum('pontos');
+
+            $utilizador = $submissao->utilizador;
+
+            app(\App\Services\GamificacaoService::class)
+                ->atualizarUtilizador(
+                    $utilizador,
+                    $submissao->pontuacao_final
+                );    
         }
 
         $submissao->save();
