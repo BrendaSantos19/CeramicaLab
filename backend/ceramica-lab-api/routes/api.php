@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ComentarioController;
+use App\Http\Controllers\Api\GostoController;
 
 Route::get('/temas', [TemaController::class, 'index']);
 
@@ -45,4 +46,8 @@ Route::post('/posts', [PostController::class, 'store']);
 Route::get('/posts/{id}/comentarios', [ComentarioController::class, 'index']);
 
 Route::post('/comentarios', [ComentarioController::class, 'store']);
+
+Route::post('/gostos', [GostoController::class, 'store']);
+
+Route::get('/posts/{id}/gostos', [GostoController::class, 'count']);
 
