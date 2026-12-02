@@ -11,3 +11,9 @@ Route::get('/modelos', [ModeloController::class, 'index']);
 Route::get('/modelos/{id}', [ModeloController::class, 'show']);
 
 Route::get('/perfil/{id}', [PerfilController::class, 'show']);
+
+Route::put('/perfil/{id}', [PerfilController::class, 'update']);
+
+Route::post('/utilizadores/{id}/temas', [TemaController::class, 'associar']);
+
+Route::delete('/utilizadores/{id}/temas', [TemaController::class, 'remover']);
