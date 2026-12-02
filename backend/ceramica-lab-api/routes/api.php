@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\TemaController;
 use App\Http\Controllers\Api\ModeloController;
 use App\Http\Controllers\Api\PerfilController;
+use App\Http\Controllers\Api\SubmissaoController;
 
 Route::get('/temas', [TemaController::class, 'index']);
 
@@ -17,3 +18,9 @@ Route::put('/perfil/{id}', [PerfilController::class, 'update']);
 Route::post('/utilizadores/{id}/temas', [TemaController::class, 'associar']);
 
 Route::delete('/utilizadores/{id}/temas', [TemaController::class, 'remover']);
+
+Route::get('/submissoes', [SubmissaoController::class, 'index']);
+
+Route::get('/submissoes/{id}', [SubmissaoController::class, 'show']);
+
+Route::post('/submissoes', [SubmissaoController::class, 'store']);
