@@ -58,4 +58,45 @@ class ProdutoController extends Controller
             'data' => $produto
         ], 201);
     }
+
+    public function show($id)
+    {
+        return response()->json(
+            Produto::findOrFail($id)
+        );
+    }
+
+    public function update(
+        CriarProdutoRequest $request,
+        $id
+    )
+    {
+        $produto = Produto::findOrFail($id);
+
+        $produto->update([
+            'titulo' => $request->titulo,
+            'descricao' => $request->descricao,
+            'preco_final' => $request->preco_final,
+            'custo_envio' => $request->custo_envio,
+            'custo_materiais' => $request->custo_materiais,
+            'upload_id' => $request->upload_id
+        ]);
+
+        return response()->json([
+            'message' => 'Produto atualizado.',
+            'data' => $produto
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $produto = Produto::findOrFail($id);
+
+        $produto->delete();
+
+        return response()->json([
+            'message' => 'Produto removido.'
+        ]);
+    }
+
 }
