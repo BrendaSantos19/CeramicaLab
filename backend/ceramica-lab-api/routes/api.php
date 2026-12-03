@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ComentarioController;
 use App\Http\Controllers\Api\GostoController;
 use App\Http\Controllers\Api\SeguirController;
+use App\Http\Controllers\Api\ProdutoController;
 
 Route::get('/temas', [TemaController::class, 'index']);
 
@@ -55,3 +56,7 @@ Route::get('/posts/{id}/gostos', [GostoController::class, 'count']);
 Route::post('/seguir', [SeguirController::class, 'seguir']);
 
 Route::delete('/seguir', [SeguirController::class, 'deixarSeguir']);
+
+Route::get('/produtos', [ProdutoController::class, 'index']);
+
+Route::post('/produtos', [ProdutoController::class, 'store']);
