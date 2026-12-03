@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CriarProdutoRequest;
 use App\Models\Produto;
 use App\Models\UtilizadorSubmissao;
+use App\Http\Requests\ComprarProdutoRequest;
 
 class ProdutoController extends Controller
 {
@@ -96,6 +97,59 @@ class ProdutoController extends Controller
 
         return response()->json([
             'message' => 'Produto removido.'
+        ]);
+    }
+
+    public function reservar(
+        ComprarProdutoRequest $request,
+        $id
+    )
+    {
+        $produto = Produto::findOrFail($id);
+
+        if ($produto->estado !== 'Disponivel') {
+            return response()->json([
+                'message' => 'Produto indisponível.'
+            ], 400);
+        }
+
+        $produto->estado = 'Indisponivel';
+        $produto->comprador_id =
+            $request->comprador_id;
+
+        $produto->save();
+
+        return response()->json([
+            'message' => 'Produto reservado.'
+        ]);
+    }
+
+    public function comprar(
+        ComprarProdutoRequest $request,
+        $id
+    )
+    {
+        $produto = Produto::findOrFail($id);
+
+        if ($produto->estado !== 'Indisponivel') {
+            return response()->json([
+                'message' =>
+                'O produto precisa estar reservado.'
+            ], 400);
+        }
+
+        $produto->estado = 'Indisponivel';
+
+        $produto->transacao_pagamento_id =
+            'MOCK-' . uniqid();
+
+        $produto->save();
+
+        return response()->json([
+            'message' =>
+            'Compra concluída com sucesso.',
+            'transacao' =>
+            $produto->transacao_pagamento_id
         ]);
     }
 

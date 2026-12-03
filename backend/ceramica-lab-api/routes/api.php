@@ -66,3 +66,7 @@ Route::get('/produtos/{id}', [ProdutoController::class, 'show']);
 Route::put('/produtos/{id}', [ProdutoController::class, 'update']);
 
 Route::delete('/produtos/{id}', [ProdutoController::class, 'destroy']);
+
+Route::put('/produtos/{id}/reservar', [ProdutoController::class, 'reservar']);
+
+Route::put('/produtos/{id}/comprar', [ProdutoController::class, 'comprar']);
