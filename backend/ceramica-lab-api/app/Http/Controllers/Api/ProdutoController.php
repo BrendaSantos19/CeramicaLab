@@ -100,30 +100,6 @@ class ProdutoController extends Controller
         ]);
     }
 
-    public function reservar(
-        ComprarProdutoRequest $request,
-        $id
-    )
-    {
-        $produto = Produto::findOrFail($id);
-
-        if ($produto->estado !== 'Disponivel') {
-            return response()->json([
-                'message' => 'Produto indisponível.'
-            ], 400);
-        }
-
-        $produto->estado = 'Indisponivel';
-        $produto->comprador_id =
-            $request->comprador_id;
-
-        $produto->save();
-
-        return response()->json([
-            'message' => 'Produto reservado.'
-        ]);
-    }
-
     public function comprar(
         ComprarProdutoRequest $request,
         $id
@@ -134,12 +110,15 @@ class ProdutoController extends Controller
         if ($produto->estado !== 'Indisponivel') {
             return response()->json([
                 'message' =>
-                'O produto precisa estar reservado.'
-            ], 400);
+                'Produto indisponível.'
+                ], 400);
         }
 
         $produto->estado = 'Indisponivel';
-
+        
+        $produto->comprador_id =
+            $request->comprador_id;
+        
         $produto->transacao_pagamento_id =
             'MOCK-' . uniqid();
 

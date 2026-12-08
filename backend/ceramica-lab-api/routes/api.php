@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ProdutoController;
 Route::get('/temas', [TemaController::class, 'index']);
 
 Route::get('/modelos', [ModeloController::class, 'index']);
+
 Route::get('/modelos/{id}', [ModeloController::class, 'show']);
 
 Route::get('/perfil/{id}', [PerfilController::class, 'show']);
@@ -66,7 +67,5 @@ Route::get('/produtos/{id}', [ProdutoController::class, 'show']);
 Route::put('/produtos/{id}', [ProdutoController::class, 'update']);
 
 Route::delete('/produtos/{id}', [ProdutoController::class, 'destroy']);
-
-Route::put('/produtos/{id}/reservar', [ProdutoController::class, 'reservar']);
 
 Route::put('/produtos/{id}/comprar', [ProdutoController::class, 'comprar']);
