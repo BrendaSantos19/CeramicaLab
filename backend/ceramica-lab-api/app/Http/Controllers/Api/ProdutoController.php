@@ -29,6 +29,28 @@ class ProdutoController extends Controller
         );
 
         if (
+            $submissao->utilizador_id !=
+            $request->utilizador_id
+        ) {
+            return response()->json([
+                'message' =>
+                'A submissão não pertence ao utilizador.'
+            ], 400);
+        }
+
+        $produtoExistente = Produto::where(
+            'submissao_id',
+            $request->submissao_id
+        )->exists();
+
+        if ($produtoExistente) {
+            return response()->json([
+                'message' =>
+                'Esta peça já está anunciada no marketplace.'
+            ], 400);
+        }
+
+        if (
             $submissao->estado_geral !==
             'Concluido'
         ) {
