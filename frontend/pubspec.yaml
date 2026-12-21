@@ -1,0 +1,25 @@
+name: ceramica_lab
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_appauth: ^13.2.0
+  flutter_secure_storage: ^11.2.0
+  google_sign_in: ^7.2.0
+  google_sign_in_android: ^7.2.20
+  google_sign_in_platform_interface: ^3.1.0
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
