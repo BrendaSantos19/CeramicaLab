@@ -19,6 +19,16 @@ class Auditoria extends Model
         'data_acao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'administrador_id' => 'integer',
+        'utilizador_id' => 'integer',
+        'entidade_id' => 'integer',
+        'data_acao' => 'datetime',
+        ];
+    }
+
     public function administrador()
     {
         return $this->belongsTo(Utilizador::class, 'administrador_id');

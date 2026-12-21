@@ -16,6 +16,15 @@ class UtilizadorMedalha extends Model
         'data_atribuicao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'medalha_id' => 'integer',
+        'data_atribuicao' => 'datetime',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);

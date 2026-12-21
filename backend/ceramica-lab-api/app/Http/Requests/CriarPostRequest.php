@@ -15,7 +15,7 @@ class CriarPostRequest extends FormRequest
     {
         return [
             'utilizador_id' => 'required|exists:utilizador,id',
-            'upload_id' => 'required|exists:upload,id',
+            'upload_id' => ['bail', 'required', 'integer', 'between:1,2147483647', \App\Models\Upload::validarImagem('publicacao', $this->user()->id)],
             'legenda' => 'required|string|max:1000',
             'submissao_id' => 'nullable|exists:utilizador_submissao,id'
         ];

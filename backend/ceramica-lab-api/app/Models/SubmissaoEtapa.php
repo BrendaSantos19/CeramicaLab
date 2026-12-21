@@ -19,6 +19,16 @@ class SubmissaoEtapa extends Model
         'data_avaliacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'submissao_id' => 'integer',
+        'upload_id' => 'integer',
+        'pontos' => 'integer',
+        'data_avaliacao' => 'datetime',
+        ];
+    }
+
     public function submissao()
     {
         return $this->belongsTo(

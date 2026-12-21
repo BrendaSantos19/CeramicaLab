@@ -14,8 +14,8 @@ class CriarSubmissaoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'utilizador_id' => 'required|exists:utilizador,id',
-            'modelo_id' => 'required|exists:modelo,id',
+            'utilizador_id' => 'required|integer|exists:utilizador,id,estado_conta,ativo',
+            'modelo_id' => 'required|integer|exists:modelo,id',
         ];
     }
 }

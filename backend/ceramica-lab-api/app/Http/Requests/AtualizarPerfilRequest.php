@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AtualizarPerfilRequest extends FormRequest
 {
@@ -15,7 +16,8 @@ class AtualizarPerfilRequest extends FormRequest
     {
         return [
             'nome' => 'required|string|max:100',
-            'email' => 'required|email|max:150',
+            'upload_id' => ['bail', 'sometimes', 'integer', 'between:1,2147483647', \App\Models\Upload::validarImagem('perfil', $this->user()->id)],
+            'email' => ['required', 'email', 'max:150', Rule::unique('utilizador', 'email')->ignore((int) $this->route('id'))],
         ];
     }
 

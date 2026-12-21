@@ -14,7 +14,7 @@ class CriarComentarioRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'post_id' => 'required|exists:post,id',
+            'post_id' => 'required|exists:post,id,estado_moderacao,ativo',
             'utilizador_id' => 'required|exists:utilizador,id',
             'texto' => 'required|string|max:1000'
         ];

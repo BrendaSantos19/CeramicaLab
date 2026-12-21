@@ -20,6 +20,15 @@ class Modelo extends Model
         'pontuacao_maxima',
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'nivel_id' => 'integer',
+        'tema_id' => 'integer',
+        'pontuacao_maxima' => 'integer',
+        ];
+    }
+
     public function nivel()
     {
         return $this->belongsTo(Nivel::class, 'nivel_id');
@@ -28,5 +37,10 @@ class Modelo extends Model
     public function tema()
     {
         return $this->belongsTo(Tema::class, 'tema_id');
+    }
+
+    public function submissoes()
+    {
+        return $this->hasMany(UtilizadorSubmissao::class, 'modelo_id');
     }
 }

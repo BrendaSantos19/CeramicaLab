@@ -16,6 +16,15 @@ class ChatConversa extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'submissao_id' => 'integer',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);

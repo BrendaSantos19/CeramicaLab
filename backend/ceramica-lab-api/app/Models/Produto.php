@@ -10,6 +10,8 @@ class Produto extends Model
 
     public $timestamps = false;
 
+    protected $hidden = ['comprador_id', 'transacao_pagamento_id'];
+
     protected $fillable = [
         'utilizador_id',
         'comprador_id',
@@ -25,6 +27,20 @@ class Produto extends Model
         'estado_moderacao',
         'data_criacao'
     ];
+
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'comprador_id' => 'integer',
+        'submissao_id' => 'integer',
+        'upload_id' => 'integer',
+        'preco_final' => 'decimal:2',
+        'custo_envio' => 'decimal:2',
+        'custo_materiais' => 'decimal:2',
+        'data_criacao' => 'datetime',
+        ];
+    }
 
     public function vendedor()
     {

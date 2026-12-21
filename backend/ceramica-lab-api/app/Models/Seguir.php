@@ -16,6 +16,15 @@ class Seguir extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'seguidor_id' => 'integer',
+        'seguido_id' => 'integer',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function seguidor()
     {
         return $this->belongsTo(Utilizador::class, 'seguidor_id');

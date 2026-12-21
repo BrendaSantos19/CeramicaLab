@@ -13,27 +13,27 @@ class SubmissaoController extends Controller
         return response()->json(
             UtilizadorSubmissao::with([
                 'utilizador',
-                'modelo'
-            ])->get()
+                'modelo',
+            ])->where('utilizador_id', request()->user()->id)->get()
         );
     }
 
     public function store(
         CriarSubmissaoRequest $request
-    )
-    {
+    ) {
+        $dados = $request->validated();
         $submissao = UtilizadorSubmissao::create([
-            'utilizador_id' => $request->utilizador_id,
-            'modelo_id' => $request->modelo_id,
+            'utilizador_id' => $dados['utilizador_id'],
+            'modelo_id' => $dados['modelo_id'],
             'estado_geral' => 'Em Progresso',
             'pontuacao_final' => null,
             'percentagem_conclusao' => 0,
-            'data_submissao' => now()
+            'data_submissao' => now(),
         ]);
 
         return response()->json([
             'message' => 'Submissão criada com sucesso.',
-            'data' => $submissao
+            'data' => $submissao,
         ], 201);
     }
 
@@ -43,8 +43,8 @@ class SubmissaoController extends Controller
             UtilizadorSubmissao::with([
                 'utilizador',
                 'modelo',
-                'etapas'
-            ])->findOrFail($id)
+                'etapas',
+            ])->where('utilizador_id', request()->user()->id)->findOrFail($id)
         );
     }
 }

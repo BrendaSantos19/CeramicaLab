@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Post;
 use App\Http\Requests\CriarGostoRequest;
 use App\Models\Gosto;
 
@@ -42,6 +43,8 @@ class GostoController extends Controller
 
     public function count($postId)
     {
+        Post::where('estado_moderacao', 'ativo')->findOrFail($postId);
+
         return response()->json([
             'total' => Gosto::where(
                 'post_id',

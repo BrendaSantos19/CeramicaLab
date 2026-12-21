@@ -7,8 +7,21 @@ use App\Models\Modelo;
 
 class ModeloController extends Controller
 {
+    public function porTema()
+    {
+        return response()->json(\App\Models\Tema::select('id', 'nome')
+            ->withCount(['modelos as total_modelos'])->withCasts(['total_modelos' => 'integer'])->orderBy('nome')->get());
+    }
+
     public function index()
     {
+        request()->validate([
+            'tema' => 'sometimes|integer|between:1,2147483647',
+            'nivel' => 'sometimes|integer|between:1,2147483647',
+            'pesquisa' => 'sometimes|string|max:150',
+            'page' => 'sometimes|integer|between:1,2147483647',
+        ]);
+
         $query = Modelo::with(['nivel', 'tema']);
 
         if (request()->filled('tema')) {
@@ -24,7 +37,7 @@ class ModeloController extends Controller
         }
 
         return response()->json(
-            $query->paginate(10)
+            $query->orderBy('id')->paginate(10)->withQueryString()
         );
     }
 

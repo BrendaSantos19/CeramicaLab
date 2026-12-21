@@ -13,10 +13,8 @@ class ProdutoController extends Controller
     public function index()
     {
         return response()->json(
-            Produto::where(
-                'estado',
-                'Disponivel'
-            )->get()
+            Produto::where('estado', 'Disponivel')
+                ->where('estado_moderacao', 'ativo')->get()
         );
     }
 
@@ -85,7 +83,7 @@ class ProdutoController extends Controller
     public function show($id)
     {
         return response()->json(
-            Produto::findOrFail($id)
+            Produto::where('estado_moderacao', 'ativo')->findOrFail($id)
         );
     }
 
@@ -94,7 +92,8 @@ class ProdutoController extends Controller
         $id
     )
     {
-        $produto = Produto::findOrFail($id);
+        $produto = Produto::where('utilizador_id', $request->user()->id)->findOrFail($id);
+        abort_if($produto->submissao_id !== (int) $request->submissao_id, 422);
 
         $produto->update([
             'titulo' => $request->titulo,
@@ -114,6 +113,8 @@ class ProdutoController extends Controller
     public function destroy($id)
     {
         $produto = Produto::findOrFail($id);
+        $conta = request()->user();
+        abort_unless($produto->utilizador_id === $conta->id || $conta->perfil === 'administrador', 403);
 
         $produto->delete();
 
@@ -122,36 +123,28 @@ class ProdutoController extends Controller
         ]);
     }
 
-    public function comprar(
-        ComprarProdutoRequest $request,
-        $id
-    )
+    public function comprar(ComprarProdutoRequest $request, $id)
     {
-        $produto = Produto::findOrFail($id);
+        $produto = Produto::where('estado_moderacao', 'ativo')->findOrFail($id);
 
-        if ($produto->estado !== 'Indisponivel') {
-            return response()->json([
-                'message' =>
-                'Produto indisponível.'
-                ], 400);
+        abort_if($produto->utilizador_id === $request->user()->id, 400, 'Não pode comprar a própria peça.');
+
+        // A condição na própria escrita impede que duas compras substituam o comprador.
+        $alterados = Produto::whereKey($produto->id)
+            ->where('estado_moderacao', 'ativo')
+            ->where('estado', 'Disponivel')
+            ->whereNull('comprador_id')
+            ->whereNull('transacao_pagamento_id')
+            ->update([
+                'estado' => 'Indisponivel',
+                'comprador_id' => $request->validated('comprador_id'),
+                'transacao_pagamento_id' => 'MOCK-'.\Illuminate\Support\Str::uuid(),
+            ]);
+
+        if (! $alterados) {
+            return response()->json(['message' => 'Produto indisponível.'], 400);
         }
 
-        $produto->estado = 'Indisponivel';
-        
-        $produto->comprador_id =
-            $request->comprador_id;
-        
-        $produto->transacao_pagamento_id =
-            'MOCK-' . uniqid();
-
-        $produto->save();
-
-        return response()->json([
-            'message' =>
-            'Compra concluída com sucesso.',
-            'transacao' =>
-            $produto->transacao_pagamento_id
-        ]);
+        return response()->json(['message' => 'Compra simulada com sucesso.', 'simulada' => true]);
     }
-
 }

@@ -44,6 +44,8 @@ class ChatController extends Controller
 
     public function historico($conversaId)
     {
+        ChatConversa::findOrFail($conversaId);
+
         return response()->json(
             ChatMensagem::where(
                 'conversa_id',

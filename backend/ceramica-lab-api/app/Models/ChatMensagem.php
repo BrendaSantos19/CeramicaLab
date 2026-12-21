@@ -17,6 +17,14 @@ class ChatMensagem extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'conversa_id' => 'integer',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function conversa()
     {
         return $this->belongsTo(ChatConversa::class, 'conversa_id');

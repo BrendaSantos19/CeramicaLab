@@ -1,0 +1,33 @@
+# ==========================================
+# CERÂMICA LAB
+# ==========================================
+
+# Configurações locais dos editores
+.idea/
+*.iml
+
+# Variáveis de ambiente Laravel
+.env
+.env.*
+!.env.example
+
+# Configurações locais Flutter
+frontend/config.dev.json
+frontend/config.tablet.json
+frontend/config.prod.json
+
+# Chaves e certificados privados
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+key.properties
+
+# Ficheiros temporários e logs
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

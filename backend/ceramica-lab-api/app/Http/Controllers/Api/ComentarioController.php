@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Post;
 use App\Http\Requests\CriarComentarioRequest;
 use App\Models\Comentario;
 
@@ -10,11 +11,14 @@ class ComentarioController extends Controller
 {
     public function index($postId)
     {
+        Post::where('estado_moderacao', 'ativo')->findOrFail($postId);
+
         return response()->json(
             Comentario::where(
                 'post_id',
                 $postId
             )
+            ->where('estado_moderacao', 'ativo')
             ->orderBy('data_criacao')
             ->get()
         );

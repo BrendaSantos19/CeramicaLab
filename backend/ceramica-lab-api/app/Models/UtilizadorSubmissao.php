@@ -19,6 +19,17 @@ class UtilizadorSubmissao extends Model
         'data_submissao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'modelo_id' => 'integer',
+        'pontuacao_final' => 'integer',
+        'percentagem_conclusao' => 'float',
+        'data_submissao' => 'datetime',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class, 'utilizador_id');

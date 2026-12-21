@@ -19,6 +19,16 @@ class Post extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'submissao_id' => 'integer',
+        'upload_id' => 'integer',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);
@@ -32,5 +42,15 @@ class Post extends Model
     public function gostos()
     {
         return $this->hasMany(Gosto::class);
+    }
+
+    public function upload()
+    {
+        return $this->belongsTo(Upload::class, 'upload_id');
+    }
+
+    public function submissao()
+    {
+        return $this->belongsTo(UtilizadorSubmissao::class, 'submissao_id');
     }
 }

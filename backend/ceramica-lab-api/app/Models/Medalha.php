@@ -17,4 +17,17 @@ class Medalha extends Model
         'score_necessario',
         'icone'
     ];
+
+    protected function casts(): array
+    {
+        return [
+        'score_necessario' => 'integer',
+        ];
+    }
+
+    public function utilizadores()
+    {
+        return $this->belongsToMany(Utilizador::class, 'utilizador_medalha', 'medalha_id', 'utilizador_id')
+            ->withPivot('data_atribuicao');
+    }
 }

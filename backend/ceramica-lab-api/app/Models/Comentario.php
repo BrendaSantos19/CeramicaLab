@@ -18,6 +18,15 @@ class Comentario extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'post_id' => 'integer',
+        'utilizador_id' => 'integer',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function post()
     {
         return $this->belongsTo(Post::class);

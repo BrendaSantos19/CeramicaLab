@@ -15,6 +15,14 @@ class UtilizadorTema extends Model
         'tema_id'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'tema_id' => 'integer',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);

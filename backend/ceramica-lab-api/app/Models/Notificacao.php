@@ -19,6 +19,16 @@ class Notificacao extends Model
         'data_criacao'
     ];
 
+    protected function casts(): array
+    {
+        return [
+        'utilizador_id' => 'integer',
+        'remetente_id' => 'integer',
+        'lida' => 'boolean',
+        'data_criacao' => 'datetime',
+        ];
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);

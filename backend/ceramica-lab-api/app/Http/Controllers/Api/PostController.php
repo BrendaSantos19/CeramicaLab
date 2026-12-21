@@ -11,7 +11,7 @@ class PostController extends Controller
     public function index()
     {
         return response()->json(
-            Post::orderByDesc('data_criacao')
+            Post::where('estado_moderacao', 'ativo')->orderByDesc('data_criacao')
                 ->get()
         );
     }
