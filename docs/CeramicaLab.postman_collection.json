@@ -1,0 +1,374 @@
+{
+  "info": {
+    "name": "Cer?mica Lab | 5 servi?os + erros",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8137/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "Temas",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/temas",
+        "description": "Lista os temas disponíveis para preencher um seletor. Sem parâmetros. Devolve id, nome e descrição de cada tema.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/temas",
+            "description": "Lista os temas disponíveis para preencher um seletor. Sem parâmetros. Devolve id, nome e descrição de cada tema.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 200,
+          "body": "[\n    {\n        \"id\": 1,\n        \"nome\": \"Animais\",\n        \"descricao\": \"Modelos inspirados em animais\"\n    },\n    {\n        \"id\": 4,\n        \"nome\": \"Anime\",\n        \"descricao\": \"Modelos inspirados em anime\"\n    },\n    {\n        \"id\": 6,\n        \"nome\": \"Flores\",\n        \"descricao\": \"Modelos florais\"\n    },\n    {\n        \"id\": 7,\n        \"nome\": \"Jogos\",\n        \"descricao\": \"Personagens e objetos de jogos\"\n    },\n    {\n        \"id\": 5,\n        \"nome\": \"Miniaturas Realistas\",\n        \"descricao\": \"Peças detalhadas e realistas\"\n    },\n    {\n        \"id\": 3,\n        \"nome\": \"Natal\",\n        \"descricao\": \"Modelos para época de natal\"\n    },\n    {\n        \"id\": 2,\n        \"nome\": \"Objetos decorativos\",\n        \"descricao\": \"Peças para decoração\"\n    }\n]",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(Array.isArray(j)).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/modelos?tema=1&nivel=1",
+        "description": "Filtra o catálogo. Os parâmetros opcionais tema, nivel e page aceitam inteiros positivos. pesquisa procura no título até 150 caracteres. O array data contém até 10 modelos. Use total e last_page para paginar. Sem correspondências, data vem vazio.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/modelos?tema=1&nivel=1",
+            "description": "Filtra o catálogo. Os parâmetros opcionais tema, nivel e page aceitam inteiros positivos. pesquisa procura no título até 150 caracteres. O array data contém até 10 modelos. Use total e last_page para paginar. Sem correspondências, data vem vazio.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 200,
+          "body": "{\n    \"current_page\": 1,\n    \"data\": [\n        {\n            \"id\": 1,\n            \"titulo\": \"Gatinho Sentado\",\n            \"descricao\": \"Modelo simples para iniciantes\",\n            \"nivel_id\": 1,\n            \"tema_id\": 1,\n            \"card_instrucoes_url\": \"https://teste.com/gatinho.jpg\",\n            \"audio_descricao_url\": null,\n            \"pontuacao_maxima\": 90,\n            \"nivel\": {\n                \"id\": 1,\n                \"nome\": \"Iniciante\",\n                \"pontuacao_minima\": 0,\n                \"pontuacao_maxima\": 499,\n                \"ordem\": 1\n            },\n            \"tema\": {\n                \"id\": 1,\n                \"nome\": \"Animais\",\n                \"descricao\": \"Modelos inspirados em animais\"\n            }\n        }\n    ],\n    \"first_page_url\": \"http://127.0.0.1:8137/api/modelos?tema=1&nivel=1&page=1\",\n    \"from\": 1,\n    \"last_page\": 1,\n    \"last_page_url\": \"http://127.0.0.1:8137/api/modelos?tema=1&nivel=1&page=1\",\n    \"links\": [\n        {\n            \"url\": null,\n            \"label\": \"&laquo; Previous\",\n            \"page\": null,\n            \"active\": false\n        },\n        {\n            \"url\": \"http://127.0.0.1:8137/api/modelos?tema=1&nivel=1&page=1\",\n            \"label\": \"1\",\n            \"page\": 1,\n            \"active\": true\n        },\n        {\n            \"url\": null,\n            \"label\": \"Next &raquo;\",\n            \"page\": null,\n            \"active\": false\n        }\n    ],\n    \"next_page_url\": null,\n    \"path\": \"http://127.0.0.1:8137/api/modelos\",\n    \"per_page\": 10,\n    \"prev_page_url\": null,\n    \"to\": 1,\n    \"total\": 1\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(Array.isArray(j.data) && j.data.every(m=>m.tema_id===1 && m.nivel_id===1)).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detalhe",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/modelos/1",
+        "description": "Consulta a ficha de uma peça pelo ID obrigatório no caminho. Devolve título, descrição, nível, tema e pontuação máxima. As referências a imagens atuais são dados de teste.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/modelos/1",
+            "description": "Consulta a ficha de uma peça pelo ID obrigatório no caminho. Devolve título, descrição, nível, tema e pontuação máxima. As referências a imagens atuais são dados de teste.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 200,
+          "body": "{\n    \"id\": 1,\n    \"titulo\": \"Gatinho Sentado\",\n    \"descricao\": \"Modelo simples para iniciantes\",\n    \"nivel_id\": 1,\n    \"tema_id\": 1,\n    \"card_instrucoes_url\": \"https://teste.com/gatinho.jpg\",\n    \"audio_descricao_url\": null,\n    \"pontuacao_maxima\": 90,\n    \"nivel\": {\n        \"id\": 1,\n        \"nome\": \"Iniciante\",\n        \"pontuacao_minima\": 0,\n        \"pontuacao_maxima\": 499,\n        \"ordem\": 1\n    },\n    \"tema\": {\n        \"id\": 1,\n        \"nome\": \"Animais\",\n        \"descricao\": \"Modelos inspirados em animais\"\n    }\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(j.id===1 && !!j.titulo).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gostos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/posts/1/gostos",
+        "description": "Conta os gostos de uma publicação ativa pelo ID obrigatório no caminho. O campo total é um inteiro. Uma publicação sem gostos devolve zero.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/posts/1/gostos",
+            "description": "Conta os gostos de uma publicação ativa pelo ID obrigatório no caminho. O campo total é um inteiro. Uma publicação sem gostos devolve zero.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 200,
+          "body": "{\n    \"total\": 2\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(Number.isInteger(j.total)).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modelos por tema",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/estatisticas/modelos-por-tema",
+        "description": "Conta os modelos por tema para um gráfico externo. Sem parâmetros. Cada objeto contém id, nome e total_modelos. Inclui os temas sem modelos.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/estatisticas/modelos-por-tema",
+            "description": "Conta os modelos por tema para um gráfico externo. Sem parâmetros. Cada objeto contém id, nome e total_modelos. Inclui os temas sem modelos.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 200,
+          "body": "[\n    {\n        \"id\": 1,\n        \"nome\": \"Animais\",\n        \"total_modelos\": 2\n    },\n    {\n        \"id\": 4,\n        \"nome\": \"Anime\",\n        \"total_modelos\": 2\n    },\n    {\n        \"id\": 6,\n        \"nome\": \"Flores\",\n        \"total_modelos\": 1\n    },\n    {\n        \"id\": 7,\n        \"nome\": \"Jogos\",\n        \"total_modelos\": 0\n    },\n    {\n        \"id\": 5,\n        \"nome\": \"Miniaturas Realistas\",\n        \"total_modelos\": 0\n    },\n    {\n        \"id\": 3,\n        \"nome\": \"Natal\",\n        \"total_modelos\": 0\n    },\n    {\n        \"id\": 2,\n        \"nome\": \"Objetos decorativos\",\n        \"total_modelos\": 0\n    }\n]",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(Array.isArray(j) && j.every(t=>Number.isInteger(t.total_modelos))).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtro inválido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/modelos?tema=abc",
+        "description": "Um filtro inválido devolve 422 e identifica o campo em errors.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 422",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/modelos?tema=abc",
+            "description": "Um filtro inválido devolve 422 e identifica o campo em errors.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 422,
+          "body": "{\n    \"message\": \"The tema field must be an integer.\",\n    \"errors\": {\n        \"tema\": [\n            \"The tema field must be an integer.\"\n        ]\n    }\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422',()=>pm.response.to.have.status(422));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(!!j.errors.tema).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Modelo inexistente",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/modelos/999999",
+        "description": "Um ID de modelo inexistente devolve 404.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 404",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/modelos/999999",
+            "description": "Um ID de modelo inexistente devolve 404.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 404,
+          "body": "{\n    \"message\": \"No query results for model [App\\\\Models\\\\Modelo] 999999\"\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404',()=>pm.response.to.have.status(404));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(!!j.message).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post inexistente",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/posts/999999/gostos",
+        "description": "Uma publicação inexistente ou oculta devolve 404.",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "response": [
+        {
+          "name": "HTTP 404",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/posts/999999/gostos",
+            "description": "Uma publicação inexistente ou oculta devolve 404.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "code": 404,
+          "body": "{\n    \"message\": \"No query results for model [App\\\\Models\\\\Post] 999999\"\n}",
+          "_postman_previewlanguage": "json"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404',()=>pm.response.to.have.status(404));",
+              "pm.test('JSON',()=>{const j=pm.response.json();pm.expect(!!j.message).to.be.true;});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
