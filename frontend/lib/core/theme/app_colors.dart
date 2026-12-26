@@ -23,4 +23,7 @@ abstract final class AppColors {
   // Autenticação
   static const Color authButtonBackground = Color(0xFFF9F5F1);
   static const Color authButtonBorder = Color(0xFFC99878);
+
+  // Destaque do nível atual
+  static const Color levelHighlight = Color(0xFFF3EAE4);
 }

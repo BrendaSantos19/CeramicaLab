@@ -7,6 +7,9 @@ import 'package:ceramica_lab/core/theme/app_colors.dart';
 import 'package:ceramica_lab/core/theme/app_text_styles.dart';
 import 'package:flutter/services.dart';
 import 'package:ceramica_lab/services/auth_service.dart';
+import 'package:ceramica_lab/navigation/navegacao.dart';
+import 'package:ceramica_lab/screens/home/home_screen.dart';
+import 'package:ceramica_lab/services/inicio_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,16 +27,18 @@ class CeramicaLab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final autenticacao = auth ?? AuthService(api.base);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Cerâmica Lab',
       theme: AppTheme.lightTheme,
 
       home: Sessao(
-        auth: auth ?? AuthService(api.base),
+        auth: autenticacao,
 
         autenticado: (nome, sair, aSair) {
           return CatalogoPage(
+            auth: autenticacao,
             api: api,
             nome: nome,
             onLogout: sair,
@@ -47,6 +52,7 @@ class CeramicaLab extends StatelessWidget {
 
 class CatalogoPage extends StatefulWidget {
   final Catalogo api;
+  final AuthService auth;
   final String nome;
   final VoidCallback onLogout;
   final bool aSair;
@@ -54,6 +60,7 @@ class CatalogoPage extends StatefulWidget {
   const CatalogoPage({
     super.key,
     required this.api,
+    required this.auth,
     required this.nome,
     required this.onLogout,
     this.aSair = false,
@@ -64,6 +71,7 @@ class CatalogoPage extends StatefulWidget {
 }
 
 class _CatalogoPageState extends State<CatalogoPage> {
+  late final InicioService inicioService = InicioService(widget.auth);
   late Future<List<Dados>> carga = widget.api.modelos();
   String? tema;
   void atualizar() => setState(() {
@@ -102,34 +110,17 @@ class _CatalogoPageState extends State<CatalogoPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.nome,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.body,
-      ),
-
-      actions: [
-        if (widget.aSair)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          )
-        else
-          IconButton(
-            tooltip: 'Terminar sessão',
-            onPressed: widget.onLogout,
-            icon: const Icon(Icons.logout),
-          ),
-      ],
+  Widget build(BuildContext context) => Navegacao(
+    nome: widget.nome,
+    sair: widget.onLogout,
+    aSair: widget.aSair,
+    inicio: (onAprender) => HomeScreen(
+      servico: inicioService,
+      onAprender: onAprender,
+      onAbrirModelo: detalhe,
     ),
-    body: SafeArea(
-      child: Center(
+    catalogo: Builder(
+      builder: (_) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 650),
           child: FutureBuilder<List<Dados>>(

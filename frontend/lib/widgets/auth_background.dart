@@ -18,7 +18,7 @@ class AuthBackground extends StatelessWidget {
         child: Stack(
           children: [
             // Ondas superior e inferior
-            const Positioned.fill(child: CustomPaint(painter: _WavePainter())),
+            const Positioned.fill(child: CustomPaint(painter: WavePainter())),
 
             // Ramo decorativo superior
             Positioned(
@@ -42,8 +42,8 @@ class AuthBackground extends StatelessWidget {
   }
 }
 
-class _WavePainter extends CustomPainter {
-  const _WavePainter();
+class WavePainter extends CustomPainter {
+  const WavePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -90,7 +90,7 @@ class _WavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WavePainter oldDelegate) {
+  bool shouldRepaint(covariant WavePainter oldDelegate) {
     return false;
   }
 }
