@@ -5,9 +5,8 @@ import 'package:ceramica_lab/screens/auth/sessao.dart';
 import 'package:ceramica_lab/core/theme/app_theme.dart';
 import 'package:ceramica_lab/core/theme/app_colors.dart';
 import 'package:ceramica_lab/core/theme/app_text_styles.dart';
-import 'package:ceramica_lab/screens/auth/welcome_screen.dart';
 import 'package:flutter/services.dart';
-import 'package:ceramica_lab/screens/auth/login_screen.dart';
+import 'package:ceramica_lab/services/auth_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,43 +18,47 @@ Future<void> main() async {
 
 class CeramicaLab extends StatelessWidget {
   final Catalogo api;
-  const CeramicaLab({super.key, this.api = const Catalogo()});
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Cerâmica Lab',
-    theme: AppTheme.lightTheme,
-    home: Builder(
-      builder: (context) => WelcomeScreen(
-        onStart: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (loginContext) => LoginScreen(
-                onGoogle: () {
-                  ScaffoldMessenger.of(loginContext).showSnackBar(
-                    const SnackBar(content: Text('Login Google selecionado')),
-                  );
-                },
+  final AuthService? auth;
 
-                onMicrosoft: () {
-                  ScaffoldMessenger.of(loginContext).showSnackBar(
-                    const SnackBar(
-                      content: Text('Login Microsoft selecionado'),
-                    ),
-                  );
-                },
-              ),
-            ),
+  const CeramicaLab({super.key, this.api = const Catalogo(), this.auth});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Cerâmica Lab',
+      theme: AppTheme.lightTheme,
+
+      home: Sessao(
+        auth: auth ?? AuthService(api.base),
+
+        autenticado: (nome, sair, aSair) {
+          return CatalogoPage(
+            api: api,
+            nome: nome,
+            onLogout: sair,
+            aSair: aSair,
           );
         },
       ),
-    ),
-  );
+    );
+  }
 }
 
 class CatalogoPage extends StatefulWidget {
   final Catalogo api;
-  const CatalogoPage({super.key, required this.api});
+  final String nome;
+  final VoidCallback onLogout;
+  final bool aSair;
+
+  const CatalogoPage({
+    super.key,
+    required this.api,
+    required this.nome,
+    required this.onLogout,
+    this.aSair = false,
+  });
+
   @override
   State<CatalogoPage> createState() => _CatalogoPageState();
 }
@@ -100,7 +103,31 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(actions: [Flexible(child: Sessao(widget.api.base))]),
+    appBar: AppBar(
+      title: Text(
+        widget.nome,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.body,
+      ),
+
+      actions: [
+        if (widget.aSair)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          )
+        else
+          IconButton(
+            tooltip: 'Terminar sessão',
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout),
+          ),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(

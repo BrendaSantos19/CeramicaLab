@@ -73,12 +73,39 @@ flutter build apk --debug --dart-define-from-file=config.dev.json
 
 ## Funcionalidades atualmente disponíveis
 
-- Catálogo de modelos.
-- Filtros por tema.
-- Consulta de detalhes.
+### Interface
+
+- Identidade visual baseada no protótipo Figma.
+- Ecrã de boas-vindas.
+- Ecrã de autenticação.
+- Componentes visuais reutilizáveis.
+- Adaptação a diferentes dimensões de ecrã.
+
+### Autenticação
+
 - Autenticação Google no Android.
-- Autenticação Microsoft.
-- Persistência e encerramento de sessão.
+- Autenticação Microsoft no Android.
+- Integração com Laravel Sanctum.
+- Validação de nonce na autenticação Google no Android.
+- Armazenamento seguro de tokens.
+- Restauro automático de sessões válidas.
+- Encerramento e revogação de sessões.
+- Tratamento de erros de comunicação.
+- Indicadores de carregamento.
+
+### Aprendizagem
+
+- Catálogo de modelos ligado à API Laravel.
+- Filtros por tema.
+- Consulta de detalhes dos modelos.
+
+### Validação
+
+- 9 testes automatizados Flutter aprovados.
+- Testes manuais realizados no HONOR Pad X8a.
+- Autenticação real com Google e Microsoft.
+- Validação da persistência de sessão.
+- Validação da recuperação após falhas de ligação.
 
 ## Documentação
 
