@@ -1,9 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'catalogo.dart';
-import 'sessao.dart';
+import 'package:ceramica_lab/services/catalogo.dart';
+import 'package:ceramica_lab/screens/auth/sessao.dart';
+import 'package:ceramica_lab/core/theme/app_theme.dart';
+import 'package:ceramica_lab/core/theme/app_colors.dart';
+import 'package:ceramica_lab/core/theme/app_text_styles.dart';
+import 'package:ceramica_lab/screens/auth/welcome_screen.dart';
+import 'package:flutter/services.dart';
+import 'package:ceramica_lab/screens/auth/login_screen.dart';
 
-void main() => runApp(const CeramicaLab());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  runApp(const CeramicaLab());
+}
 
 class CeramicaLab extends StatelessWidget {
   final Catalogo api;
@@ -12,11 +24,32 @@ class CeramicaLab extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'Cerâmica Lab',
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffa2482b)),
-      scaffoldBackgroundColor: const Color(0xfffff9f3),
+    theme: AppTheme.lightTheme,
+    home: Builder(
+      builder: (context) => WelcomeScreen(
+        onStart: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (loginContext) => LoginScreen(
+                onGoogle: () {
+                  ScaffoldMessenger.of(loginContext).showSnackBar(
+                    const SnackBar(content: Text('Login Google selecionado')),
+                  );
+                },
+
+                onMicrosoft: () {
+                  ScaffoldMessenger.of(loginContext).showSnackBar(
+                    const SnackBar(
+                      content: Text('Login Microsoft selecionado'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
     ),
-    home: CatalogoPage(api: api),
   );
 }
 
@@ -114,7 +147,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
                           style: TextStyle(
                             letterSpacing: 2,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xff97462f),
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -128,11 +161,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
                   const SizedBox(height: 16),
                   const Text(
                     'Que peça vamos criar?',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontFamily: 'serif',
-                      color: Color(0xff512d24),
-                    ),
+                    style: AppTextStyles.pageTitle,
                   ),
                   const SizedBox(height: 18),
                   Wrap(
@@ -149,19 +178,19 @@ class _CatalogoPageState extends State<CatalogoPage> {
                   const SizedBox(height: 20),
                   for (final m in visiveis)
                     Card(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       elevation: 0,
                       margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(12),
                         leading: CircleAvatar(
-                          backgroundColor: const Color(0xfff6dfce),
+                          backgroundColor: AppColors.border,
                           child: Icon(switch (m['tema']['nome']) {
                             'Animais' => Icons.pets,
                             'Flores' => Icons.local_florist,
                             'Anime' => Icons.auto_awesome,
                             _ => Icons.palette_outlined,
-                          }, color: const Color(0xff91402c)),
+                          }, color: AppColors.primary),
                         ),
                         title: Text(
                           m['titulo'],
