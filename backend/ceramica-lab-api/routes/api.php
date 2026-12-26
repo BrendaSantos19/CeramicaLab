@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\ProdutoController;
 use App\Http\Middleware\ContaApi;
 use App\Http\Controllers\Api\SessaoController;
 
+use App\Http\Controllers\Api\NotificacaoController;
 use App\Http\Controllers\Api\UploadController;
 
 Route::pattern('id', '[1-9][0-9]*');
@@ -36,6 +37,11 @@ Route::get('/produtos', [ProdutoController::class, 'index']);
 Route::get('/produtos/{id}', [ProdutoController::class, 'show']);
 
 Route::middleware(['auth:sanctum', ContaApi::class])->group(function () {
+    Route::get('/notificacoes', [NotificacaoController::class, 'index']);
+    Route::get('/notificacoes/nao-lidas', [NotificacaoController::class, 'naoLidas']);
+    Route::patch('/notificacoes/{id}/ler', [NotificacaoController::class, 'ler']);
+    Route::patch('/notificacoes/ler-todas', [NotificacaoController::class, 'lerTodas']);
+
     Route::post('/uploads', [UploadController::class, 'store']);
     Route::get('/uploads/{id}', [UploadController::class, 'show']);
     Route::get('/sessao', [SessaoController::class, 'show']);
