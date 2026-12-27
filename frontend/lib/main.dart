@@ -10,6 +10,8 @@ import 'package:ceramica_lab/services/auth_service.dart';
 import 'package:ceramica_lab/navigation/navegacao.dart';
 import 'package:ceramica_lab/screens/home/home_screen.dart';
 import 'package:ceramica_lab/services/inicio_service.dart';
+import 'package:ceramica_lab/services/perfil_service.dart';
+import 'package:ceramica_lab/screens/perfil/perfil_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +74,7 @@ class CatalogoPage extends StatefulWidget {
 
 class _CatalogoPageState extends State<CatalogoPage> {
   late final InicioService inicioService = InicioService(widget.auth);
+  late final PerfilService perfilService = PerfilService(widget.auth);
   late Future<List<Dados>> carga = widget.api.modelos();
   String? tema;
   void atualizar() => setState(() {
@@ -114,6 +117,12 @@ class _CatalogoPageState extends State<CatalogoPage> {
     nome: widget.nome,
     sair: widget.onLogout,
     aSair: widget.aSair,
+    perfil: (_) => PerfilScreen(
+      servico: perfilService,
+      nome: widget.nome,
+      sair: widget.onLogout,
+      aSair: widget.aSair,
+    ),
     inicio: (onAprender) => HomeScreen(
       servico: inicioService,
       onAprender: onAprender,

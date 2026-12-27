@@ -275,3 +275,17 @@ HTTP 404
     "message": "No query results for model [App\\Models\\Post] 999999"
 }
 ~~~
+
+## Perfil e medalhas (K7)
+
+Os pedidos privados usam o token de sessão Sanctum. O identificador do perfil corresponde ao titular autenticado.
+
+| Método e rota | Dados e comportamento |
+|---|---|
+| GET /api/perfil/{id} | Perfil com nível e temas escolhidos |
+| PUT /api/perfil/{id} | Atualiza nome e/ou upload_id de uma imagem de perfil do titular. O email externo não é editável. |
+| POST /api/uploads | Multipart com tipo_upload=perfil e imagem até 2 MB. O cliente usa data.id da resposta 201 no PUT seguinte. |
+| GET /api/uploads/{id} | Fotografia privada do titular |
+| GET /api/medalhas | Lista data com requisito, estado desbloqueada e data_atribuicao quando disponível |
+| GET /api/temas | Lista pública dos temas disponíveis |
+| POST ou DELETE /api/utilizadores/{id}/temas | Associa ou remove o tema indicado por tema_id |

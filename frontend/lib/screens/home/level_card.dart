@@ -29,7 +29,7 @@ class LevelCard extends StatelessWidget {
 
         children: [
           Text(
-            'Seu nível atual',
+            'O seu nível atual',
             style: AppTextStyles.pageTitle.copyWith(fontSize: 18 * scale),
           ),
 

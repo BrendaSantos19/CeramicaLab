@@ -105,11 +105,15 @@ class Identidade
             // Obter os cabeçalhos e validar a assinatura do token
             $headers = new \stdClass();
 
-            $claims = JWT::decode(
-                $token,
-                JWK::parseKeySet(['keys' => $keys], 'RS256'),
-                $headers
-            );        
+            $chaves = JWK::parseKeySet(['keys' => $keys], 'RS256');
+            $margem = $google ? 10 : 0;
+            $anterior = JWT::$leeway;
+            try {
+                JWT::$leeway = $margem;
+                $claims = JWT::decode($token, $chaves, $headers);
+            } finally {
+                JWT::$leeway = $anterior;
+            }
         } catch (\Illuminate\Http\Client\HttpClientException $e) {
             abort(503);
         } catch (\Throwable $e) {
@@ -122,14 +126,17 @@ class Identidade
             abort(401);
         }
       
-        // Validar os dados comuns aos dois fornecedores
+        // Manter a expiração e o limite de idade estritos, mesmo com margem no iat.
+        $agora = time();
         abort_unless(
             ($claims->aud ?? null) === $cliente
             && is_int($claims->exp ?? null)
             && is_int($claims->iat ?? null)
-            && $claims->exp > time()
-            && $claims->iat <= time()
-            && $claims->iat >= time() - 600
+            && $claims->exp > $agora
+            && $claims->iat <= $agora + $margem
+            && $claims->iat >= $agora - 600
+            && $claims->exp > $claims->iat
+            && (!isset($claims->nbf) || (is_int($claims->nbf) && $claims->nbf <= $agora))
             && is_string($claims->sub ?? null)
             && $claims->sub !== '',
             401

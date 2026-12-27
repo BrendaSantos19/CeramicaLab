@@ -43,4 +43,9 @@ class Catalogo {
       if (pagina >= (dados['last_page'] as int)) return lista;
     }
   }
+
+  Future<List<Dados>> temas() async {
+    final lista = await _get('temas') as List;
+    return lista.cast<Dados>();
+  }
 }

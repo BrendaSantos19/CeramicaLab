@@ -41,8 +41,10 @@ class _BotaoNotificacoesState extends State<BotaoNotificacoes>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 0.75,
+      builder: (_) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
         child: _ListaNotificacoes(servico: widget.servico),
       ),
     );
@@ -115,7 +117,10 @@ class _ListaNotificacoesState extends State<_ListaNotificacoes> {
       future: pedido,
       builder: (context, estado) {
         if (estado.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(
+            heightFactor: 3,
+            child: CircularProgressIndicator(),
+          );
         }
         if (!estado.hasData) {
           return Center(
@@ -127,6 +132,7 @@ class _ListaNotificacoesState extends State<_ListaNotificacoes> {
         }
         final dados = estado.requireData;
         return ListView(
+          shrinkWrap: dados.itens.isEmpty,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           children: [
             Text(

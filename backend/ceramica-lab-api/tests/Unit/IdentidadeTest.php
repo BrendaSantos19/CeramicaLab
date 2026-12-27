@@ -349,3 +349,26 @@ it('rejeita um nonce após cinco minutos',
         }
     }
 );
+it('tolera apenas pequena diferença de emissão Google e restaura a margem', function () use (&$gerarDados) {
+    $antes = JWT::$leeway;
+    $dados = $gerarDados('google', ['iat' => time() + 5]);
+    $this->postJson('/api/sessao', $dados)->assertOk();
+    expect(JWT::$leeway)->toBe($antes);
+    $this->postJson('/api/sessao', $dados)->assertUnauthorized();
+});
+
+it('mantém os limites temporais e recusa sessão inválida', function () use (&$gerarDados) {
+    $antes = JWT::$leeway;
+    foreach ([
+        ['google', ['iat' => time() + 30]],
+        ['google', ['iat' => time() + 30, 'nbf' => time() - 1]],
+        ['google', ['iat' => time() - 30, 'exp' => time() - 1]],
+        ['google', ['nbf' => time() + 9]],
+        ['google', ['iat' => time() - 601]],
+        ['microsoft', ['iat' => time() + 9]],
+    ] as [$provedor, $claims]) {
+        $this->postJson('/api/sessao', $gerarDados($provedor, $claims))->assertUnauthorized();
+        expect(JWT::$leeway)->toBe($antes);
+    }
+    $this->assertDatabaseCount('personal_access_tokens', 0);
+});

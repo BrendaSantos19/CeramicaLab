@@ -27,15 +27,13 @@ class ScoreCard extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Score',
+              'Pontuação',
 
               style: AppTextStyles.pageTitle.copyWith(fontSize: 18 * scale),
             ),
           ),
 
-          Flexible(
-            flex: 2,
-
+          Expanded(
             child: Text(
               '$pontos ${pontos == 1 ? 'ponto' : 'pontos'}',
 

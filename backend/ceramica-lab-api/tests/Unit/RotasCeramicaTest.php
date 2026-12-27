@@ -88,7 +88,7 @@ it('consulta catálogo, perfil, progresso e detalhes', function () {
 });
 
 it('edita perfil e associa e remove tema', function () {
-    $this->putJson('/api/perfil/1', ['nome' => 'Ana', 'email' => 'ana@example.org'])->assertOk();
+    $this->putJson('/api/perfil/1', ['nome' => 'Ana'])->assertOk();
     $this->assertDatabaseHas('utilizador', ['id' => 1, 'nome' => 'Ana']);
     $url = '/api/utilizadores/1/temas';
     $this->postJson($url, ['tema_id' => 1])->assertOk();
@@ -281,7 +281,7 @@ it('guarda e associa fotografias privadas ou publicadas', function () {
         expect($res->getContent())->toBe(imagemCeramica()->get());
         $this->getJson("/api/imagens/$id")->assertNotFound();
     }
-    $this->putJson('/api/perfil/1', ['nome' => 'Ana', 'email' => 'ana@example.org', 'upload_id' => $ids['perfil']])->assertOk();
+    $this->putJson('/api/perfil/1', ['nome' => 'Ana', 'upload_id' => $ids['perfil']])->assertOk();
     $this->assertDatabaseHas('utilizador', ['id' => 1, 'upload_id' => $ids['perfil']]);
     $this->postJson('/api/submissoes', ['modelo_id' => 1])->assertCreated();
     $this->postJson('/api/etapas', ['submissao_id' => 2, 'tipo_etapa' => 'Moldada', 'upload_id' => $ids['etapa']])->assertCreated();
@@ -328,4 +328,41 @@ it('inclui temas sem modelos e valida filtros', function () {
         ->assertJsonCount(2)->assertJsonPath('0.total_modelos', 1)->assertJsonPath('1.total_modelos', 0);
     $this->getJson('/api/modelos?tema=abc')->assertUnprocessable();
     $this->getJson('/api/modelos?nivel=0')->assertUnprocessable();
+});
+
+it('mostra o catálogo completo e só atribuições do titular', function () {
+    DB::table('utilizador_medalha')->insert([
+        ['utilizador_id'=>1, 'medalha_id'=>1, 'data_atribuicao'=>'2026-01-02 12:00:00'],
+        ['utilizador_id'=>2, 'medalha_id'=>2, 'data_atribuicao'=>'2026-01-03 12:00:00'],
+    ]);
+    $this->getJson('/api/medalhas')->assertOk()->assertJsonCount(4,'data')
+        ->assertJsonPath('data.0.desbloqueada',true)
+        ->assertJsonPath('data.0.data_atribuicao', fn ($v) => is_string($v))
+        ->assertJsonPath('data.1.desbloqueada',false)
+        ->assertJsonPath('data.1.data_atribuicao',null)
+        ->assertJsonPath('data.3.score_necessario',3000);
+    ($this->entrar)(2);
+    $this->getJson('/api/medalhas')->assertJsonPath('data.0.desbloqueada',false)->assertJsonPath('data.1.desbloqueada',true);
+});
+
+it('devolve só os temas escolhidos pelo titular sem dados da relação', function () {
+    $this->postJson('/api/utilizadores/1/temas',['tema_id'=>1])->assertOk();
+    $this->getJson('/api/perfil/1')->assertJsonPath('temas.0.nome','Flores')->assertJsonMissingPath('temas.0.pivot');
+    ($this->entrar)(2);
+    $this->getJson('/api/perfil/2')->assertJsonCount(0,'temas');
+});
+
+it('preserva email, perfil e pontuação ao editar o nome', function () {
+    $this->putJson('/api/perfil/1',['nome'=>'Brenda','email'=>'outro@example.org'])->assertUnprocessable();
+    $antes=DB::table('utilizador')->find(1);
+    $this->putJson('/api/perfil/1',['nome'=>'Brenda','perfil'=>'administrador','pontuacao_total'=>9000])->assertOk();
+    $this->assertDatabaseHas('utilizador',['id'=>1,'nome'=>'Brenda','email'=>'teste1@example.org','perfil'=>'artista','pontuacao_total'=>$antes->pontuacao_total]);
+});
+
+it('permite editar apenas a fotografia e recusa imagens de outro titular', function () {
+    $this->putJson('/api/perfil/1',['upload_id'=>4])->assertOk();
+    $this->assertDatabaseHas('utilizador',['id'=>1,'nome'=>'Teste','upload_id'=>4]);
+    $this->putJson('/api/perfil/1',['upload_id'=>1])->assertUnprocessable();
+    ($this->entrar)(2);
+    $this->putJson('/api/perfil/2',['upload_id'=>4])->assertUnprocessable();
 });

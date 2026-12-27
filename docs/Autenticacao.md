@@ -360,3 +360,11 @@ e testes reais num dispositivo Android.
 - Implementação de mecanismos de associação segura de contas
   externas com o mesmo endereço de email.
 - Avaliação de uma cache partilhada para escalabilidade.
+
+## 15. Atualização do K7
+
+A validação Google admite até 10 segundos de avanço no instante de emissão (iat). Mantém a idade máxima de 600 segundos, o início de validade, a expiração e o nonce de utilização única. A margem anterior da biblioteca é reposta após a descodificação. A Microsoft mantém a validação temporal sem esta margem.
+
+No Android e no iOS, o cliente solicita um novo nonce antes de cada autenticação Google. A compilação e os testes reais de iOS dependem da [configuração no Xcode](../frontend/ios/README.md).
+
+Se a verificação de sessão falhar, verificar primeiro a ligação USB e o encaminhamento da porta 8137. Uma falha SQLSTATE 08001 indica um problema de ligação à base de dados que deve ser investigado separadamente.

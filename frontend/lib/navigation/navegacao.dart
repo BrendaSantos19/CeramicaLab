@@ -12,6 +12,7 @@ class Navegacao extends StatefulWidget {
   final bool aSair;
   final Widget catalogo;
   final Widget Function(VoidCallback onAprender)? inicio;
+  final WidgetBuilder? perfil;
   const Navegacao({
     super.key,
     required this.nome,
@@ -19,6 +20,7 @@ class Navegacao extends StatefulWidget {
     required this.aSair,
     required this.catalogo,
     this.inicio,
+    this.perfil,
   });
   @override
   State<Navegacao> createState() => _NavegacaoState();
@@ -83,29 +85,32 @@ class _NavegacaoState extends State<Navegacao> {
                       const Center(
                         child: Text('Comunidade em desenvolvimento'),
                       ),
-                      Center(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                widget.nome,
-                                style: AppTextStyles.pageTitle,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              if (widget.aSair)
-                                const CircularProgressIndicator()
-                              else
-                                OutlinedButton.icon(
-                                  onPressed: widget.sair,
-                                  icon: const Icon(Icons.logout),
-                                  label: const Text('Terminar sessão'),
+                      if (atual == Destino.perfil && widget.perfil != null)
+                        widget.perfil!(context)
+                      else
+                        Center(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  widget.nome,
+                                  style: AppTextStyles.pageTitle,
+                                  textAlign: TextAlign.center,
                                 ),
-                            ],
+                                const SizedBox(height: 16),
+                                if (widget.aSair)
+                                  const CircularProgressIndicator()
+                                else
+                                  OutlinedButton.icon(
+                                    onPressed: widget.sair,
+                                    icon: const Icon(Icons.logout),
+                                    label: const Text('Terminar sessão'),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),

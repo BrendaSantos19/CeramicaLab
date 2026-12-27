@@ -47,6 +47,7 @@ Route::middleware(['auth:sanctum', ContaApi::class])->group(function () {
     Route::get('/sessao', [SessaoController::class, 'show']);
     Route::delete('/sessao', [SessaoController::class, 'destroy']);
 
+    Route::get('/medalhas', [PerfilController::class, 'medalhas']);
     Route::get('/perfil/{id}', [PerfilController::class, 'show']);
     Route::put('/perfil/{id}', [PerfilController::class, 'update']);
     Route::post('/utilizadores/{id}/temas', [TemaController::class, 'associar']);

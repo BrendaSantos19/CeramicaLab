@@ -101,7 +101,7 @@ flutter build apk --debug --dart-define-from-file=config.dev.json
 
 ### Validação
 
-- 9 testes automatizados Flutter aprovados.
+- Testes automatizados com `flutter test`, incluindo o perfil em 320 × 568, 390 × 844, 686 × 1097 e em orientação horizontal.
 - Testes manuais realizados no HONOR Pad X8a.
 - Autenticação real com Google e Microsoft.
 - Validação da persistência de sessão.
@@ -116,4 +116,18 @@ flutter build apk --debug --dart-define-from-file=config.dev.json
 
 Projeto académico em desenvolvimento.
 A plataforma Android encontra-se em validação.
-A configuração para iOS está pendente.
+A estrutura iOS está preparada. Ver [configuração e validação em iPhone](ios/README.md).
+## K7 — Perfil
+
+Em **Meu perfil**, o utilizador consulta o nível, a pontuação, as medalhas e os temas de interesse. A seleção de temas é guardada a cada toque. O botão **Terminar sessão** acompanha a deslocação do conteúdo e permanece acessível se o pedido de perfil falhar.
+
+Em **Editar perfil**, escolher uma fotografia, ajustar o zoom e o enquadramento, confirmar o recorte e guardar. O Flutter envia um PNG quadrado de 512 × 512 com pré-visualização circular. O nome e a fotografia são apresentados após confirmação da API. Cancelar antes de guardar preserva o perfil.
+
+### Verificação manual
+
+1. Confirmar a sessão e abrir o perfil. Se o tablet tiver sido desligado, repor o encaminhamento com `adb reverse tcp:8137 tcp:8137`.
+2. Alterar nome e fotografia e verificar o resultado sem sair do ecrã. Reabrir para confirmar a persistência.
+3. Abrir uma medalha e verificar o requisito. Alterar um tema e confirmar a escolha ao regressar.
+4. Deslizar até ao final dos temas e terminar sessão. A barra de navegação deve manter-se fixa.
+
+O teste manual no HONOR Pad X8a confirmou a edição e o recorte. O ajuste final da deslocação foi verificado por testes de widgets. A execução no iPhone continua pendente.

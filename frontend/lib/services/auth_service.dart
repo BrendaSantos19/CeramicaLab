@@ -107,16 +107,18 @@ class AuthService {
 
     String? id;
 
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS) {
       final nonce = await obterNonce();
 
-      final googleAndroid = GoogleSignInAndroid();
+      final plataforma = Platform.isAndroid
+          ? GoogleSignInAndroid()
+          : google_platform.GoogleSignInPlatform.instance;
 
-      await googleAndroid.init(
+      await plataforma.init(
         google_platform.InitParameters(serverClientId: google, nonce: nonce),
       );
 
-      final resultado = await googleAndroid.authenticate(
+      final resultado = await plataforma.authenticate(
         const google_platform.AuthenticateParameters(),
       );
 
