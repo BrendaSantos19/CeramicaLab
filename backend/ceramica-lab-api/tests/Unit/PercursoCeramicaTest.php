@@ -7,6 +7,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
+    app()->bind(\App\Services\AvaliacaoService::class, \Tests\AvaliacaoFixa::class);
     // Sem RefreshDatabase. Nenhum acesso à ligação do projeto.
     config(['database.default' => 'percurso', 'database.connections' => [
         'percurso' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
@@ -76,7 +77,7 @@ it('rejeita pedidos inválidos e etapas repetidas ou fora de ordem', function ()
 it('atribui pontos e medalhas apenas uma vez por conclusão', function ($inicio, $nivel, $quantidade) {
     DB::table('utilizador')->where('id', 1)->update(['pontuacao_total' => $inicio, 'nivel_id' => $quantidade - 1]);
     ($this->nova)();
-    ($this->etapa)(0)->assertCreated()->assertJsonPath('avaliacao_simulada', true);
+    ($this->etapa)(0)->assertCreated()->assertJsonPath('avaliacao_simulada', false);
     ($this->etapa)(1)->assertCreated()->assertJsonPath('percentagem_conclusao', 66.67);
     expect(DB::table('utilizador_medalha')->count())->toBe(0);
     ($this->etapa)(2)->assertCreated()->assertJsonPath('pontuacao_final', 73)

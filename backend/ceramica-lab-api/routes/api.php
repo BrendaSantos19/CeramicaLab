@@ -55,6 +55,7 @@ Route::middleware(['auth:sanctum', ContaApi::class])->group(function () {
     Route::get('/submissoes', [SubmissaoController::class, 'index']);
     Route::get('/submissoes/{id}', [SubmissaoController::class, 'show']);
     Route::post('/submissoes', [SubmissaoController::class, 'store']);
+    Route::post('/etapas/avaliar', [SubmissaoEtapaController::class, 'avaliar']);
     Route::post('/etapas', [SubmissaoEtapaController::class, 'store']);
     Route::get('/dashboard/{id}', [DashboardController::class, 'show']);
     Route::post('/chat/enviar', [ChatController::class, 'enviar']);

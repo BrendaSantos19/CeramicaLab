@@ -67,7 +67,7 @@ class ConsumoIAService
                 foreach ($reservas as [$chave, $quantidade, $maximo, $erro]) {
                     $novos[$chave] = $cache->get($chave, 0) + $quantidade;
                     if (! is_int($maximo) || $novos[$chave] > $maximo) {
-                        throw new RuntimeException($erro, 429);
+                        throw new LimiteDiarioIA($erro, 429);
                     }
                 }
 

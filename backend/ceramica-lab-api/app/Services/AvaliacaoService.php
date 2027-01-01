@@ -16,12 +16,14 @@ class AvaliacaoService
         };
     }
 
-    public function avaliar(string $tipo, int $maximo): array
+    public function confirmar(string $tipo, int $maximo, string $id, array $fotos, ?array $recibo): array
     {
-        // Resultado fixo para demonstrar o percurso sem analisar a fotografia.
+        abort_unless(isset($recibo['id']) && hash_equals($recibo['id'], $id) && $recibo['fotos'] === $fotos,
+            410, 'Avaliação inexistente ou expirada.');
+
         return [
-            'pontos' => (int) round($this->limite($tipo, $maximo) * 0.80),
-            'feedback' => 'Avaliação simulada (80%). A fotografia não foi analisada.',
+            'pontos' => (int) round($this->limite($tipo, $maximo) * $recibo['nota'] / 100),
+            'feedback' => $recibo['feedback'],
         ];
     }
 }

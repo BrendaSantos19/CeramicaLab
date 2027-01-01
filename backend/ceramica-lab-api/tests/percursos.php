@@ -63,7 +63,7 @@ verificar($c['repeticao']&&$c['conversa_id']===$a['conversa_id']&&$c['data']['id
 foreach(AvaliacaoService::ETAPAS as $tipo){
  $req=new class extends CriarEtapaRequest{public function validated($key=null,$default=null){return $this->all();}};
  pedido($req,1,['submissao_id'=>$c['data']['id'],'tipo_etapa'=>$tipo,'upload_id'=>1]);
- $r=(new SubmissaoEtapaController)->store($req,new AvaliacaoService,new GamificacaoService)->getData(true);
+ $r=(new SubmissaoEtapaController)->store($req,new \Tests\AvaliacaoFixa,new GamificacaoService)->getData(true);
  verificar($r['data']['pontos']===0&&!empty($r['data']['feedback']),'Feedback sem pontos');
 }
 verificar($r['pontuacao_final']===0&&Utilizador::find(1)->pontuacao_total===72,'Total inalterado');

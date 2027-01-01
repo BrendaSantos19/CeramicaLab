@@ -28,7 +28,7 @@ class ContaApi
             ChatConversa::where('utilizador_id', $id)->findOrFail($request->route('id'));
         }
 
-        if (in_array($rota, ['api/etapas', 'api/chat/enviar', 'api/posts', 'api/produtos', 'api/produtos/{id}'], true)
+        if (in_array($rota, ['api/etapas', 'api/etapas/avaliar', 'api/chat/enviar', 'api/posts', 'api/produtos', 'api/produtos/{id}'], true)
             && $request->filled('submissao_id')) {
             $request->validate(['submissao_id' => ['integer', 'min:1']]);
             UtilizadorSubmissao::where('utilizador_id', $id)->findOrFail($request->input('submissao_id'));

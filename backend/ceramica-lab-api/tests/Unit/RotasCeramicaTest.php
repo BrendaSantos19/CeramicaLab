@@ -10,6 +10,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
+    app()->bind(\App\Services\AvaliacaoService::class, \Tests\AvaliacaoFixa::class);
     // Sem RefreshDatabase. Nenhum acesso à ligação do projeto.
     config(['database.default' => 'rotas', 'database.connections' => [
         'rotas' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
@@ -514,3 +515,70 @@ it('valida o acabamento antes de registar uma etapa',function(){
         $this->postJson('/api/etapas',$dados+['tipo_etapa'=>$tipo])->assertCreated();
     }
 });
+
+it('separa avaliação e confirmação da etapa', function ($estado, $nota, $aceite) {
+    app()->instance(\App\Services\AvaliacaoService::class, new \App\Services\AvaliacaoService);
+    config(['services.azure_openai.enabled' => false]);
+    if ($nota === 75) {
+        DB::table('utilizador_submissao')->where('id', 1)->update(['utilizador_id'=>2]);
+    }
+    $this->postJson('/api/submissoes', ['modelo_id' => 1])->assertCreated();
+    $dados = ['submissao_id'=>2, 'tipo_etapa'=>'Moldada', 'upload_id'=>1];
+    $this->postJson('/api/etapas', $dados + ['pontos'=>999])->assertStatus(410);
+    $this->postJson('/api/etapas/avaliar', $dados)->assertStatus(503);
+    config(['services.azure_openai.enabled' => true]);
+    $this->mock(\App\Services\ImagemIAService::class)->shouldReceive('preparar')->once()->andReturn(['data_url'=>'foto','tamanho_bytes'=>4]);
+    $this->mock(\App\Services\AzureOpenAIService::class)->shouldReceive('avaliarFotografia')->once()->andReturn([
+        'avaliacao'=>['estado'=>$estado, 'feedback'=>'Forma', 'melhoria'=>'Alisa a base'],
+        'percentagem'=>$nota,
+    ]);
+    $id = $this->postJson('/api/etapas/avaliar', $dados)->assertOk()->json('avaliacao_id');
+    $this->postJson('/api/etapas/avaliar',$dados)->assertOk()->assertJsonPath('avaliacao_id',$id);
+    expect(DB::table('submissao_etapa')->count())->toBe(0);
+    if (! $aceite) {
+        expect($id)->toBeNull();
+        return;
+    }
+    $dados['avaliacao_id'] = $id;
+    $this->postJson('/api/etapas', array_replace($dados,['upload_id'=>2]))->assertStatus(410);
+    $this->postJson('/api/etapas', $dados)->assertCreated()->assertJsonPath('data.pontos',$nota === 75 ? 20 : 0);
+    $this->postJson('/api/etapas', $dados)->assertConflict();
+    expect(DB::table('submissao_etapa')->count())->toBe(1);
+})->with([
+    ['avaliada',75,true], ['avaliada',50,true], ['avaliada',49.99,false], ['nova_fotografia',null,false],
+    ['modelo_incorreto',null,false], ['fotografia_adicional',null,false],
+]);
+
+it('protege o envio sem registar progresso nem consumir IA real', function ($cenario, $status, $codigo) {
+    config(['services.azure_openai.enabled' => true]);
+    $this->postJson('/api/submissoes', ['modelo_id' => 1])->assertCreated();
+    $dados = ['submissao_id'=>2, 'tipo_etapa'=>'Moldada', 'upload_id'=>2];
+    $ia = $this->mock(\App\Services\AzureOpenAIService::class);
+    $imagens = $this->mock(\App\Services\ImagemIAService::class);
+    $imagens->shouldReceive('preparar')->andReturn(['data_url'=>'foto','tamanho_bytes'=>4]);
+    if ($cenario === 'quota') {
+        $ia->shouldReceive('avaliarFotografia')->once()->andThrow(new \App\Services\LimiteDiarioIA('Limite',429));
+    } else {
+        $ia->shouldNotReceive('avaliarFotografia');
+    }
+    if ($cenario === 'copia') {
+        DB::table('upload')->where('id',1)->update(['tamanho_bytes'=>4]);
+        DB::table('submissao_etapa')->insert(['submissao_id'=>1,'upload_id'=>1,'tipo_etapa'=>'Moldada']);
+    }
+    if ($cenario === 'angulo') {
+        $dados['upload_adicional_id'] = 3;
+    }
+    if ($cenario === 'simultaneo') {
+        $lock = \Illuminate\Support\Facades\Cache::store('array')->getStore()->lock('etapa:conta:1',30);
+        expect($lock->get())->toBeTrue();
+    }
+    try {
+        $this->postJson('/api/etapas/avaliar',$dados)->assertStatus($status)->assertJsonPath('codigo',$codigo);
+        expect(DB::table('submissao_etapa')->where('submissao_id',2)->count())->toBe(0);
+    } finally {
+        if (isset($lock)) $lock->release();
+    }
+})->with([
+    ['copia',422,'foto_repetida'], ['angulo',422,'foto_repetida'],
+    ['simultaneo',423,'em_curso'], ['quota',429,'limite_diario'],
+]);
