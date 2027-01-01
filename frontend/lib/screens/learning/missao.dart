@@ -11,6 +11,8 @@ import '../../services/catalogo.dart';
 import '../../core/theme/app_text_styles.dart';
 import 'guias.dart';
 import 'acabamento.dart';
+import 'feedback_fotografia.dart';
+import '../../services/auth_service.dart';
 import 'ficha.dart';
 import 'leitura.dart';
 import 'conversa.dart';
@@ -98,15 +100,24 @@ class _MissaoState extends State<Missao> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.check_circle_outline),
       title: Text(indice < 0 ? 'Etapa' : etapas[indice]),
-      subtitle: Text(e['feedback'] ?? 'Avaliação simulada'),
+      subtitle: Text(e['feedback'] ?? 'Etapa registada'),
       trailing: e['pontos'] == null ? null : Text("${e['pontos']} pts"),
     );
   }
 
   int? id, upload, pontos;
-  Uint8List? foto;
+  Uint8List? foto, adicional;
+  int? uploadExtra;
+  Dados? avaliacao;
+
+  void limparAvaliacao() {
+    avaliacao = null;
+    adicional = null;
+    uploadExtra = null;
+  }
+
   bool ocupado = false, erro = false;
-  String? aviso;
+  String? aviso, envio;
   @override
   void initState() {
     super.initState();
@@ -144,6 +155,7 @@ class _MissaoState extends State<Missao> {
           throw const FormatException();
         }
         if (passo != feitas.length || id != peca['id']) {
+          limparAvaliacao();
           foto = null;
           upload = null;
         }
@@ -159,7 +171,7 @@ class _MissaoState extends State<Missao> {
     }
   }
 
-  Future<void> escolherOrigem() async {
+  Future<void> escolherOrigem({bool extra = false}) async {
     final origem = await showDialog<ImageSource>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -185,10 +197,10 @@ class _MissaoState extends State<Missao> {
         ),
       ),
     );
-    if (mounted && origem != null) await selecionar(origem);
+    if (mounted && origem != null) await selecionar(origem, extra);
   }
 
-  Future<void> selecionar(ImageSource origem) async {
+  Future<void> selecionar(ImageSource origem, bool extra) async {
     setState(() {
       ocupado = true;
       aviso = null;
@@ -212,8 +224,13 @@ class _MissaoState extends State<Missao> {
         aviso = 'Escolhe uma imagem até 2 MB.';
         return;
       }
-      foto = nova;
-      upload = null;
+      limparAvaliacao();
+      if (extra) {
+        adicional = nova;
+      } else {
+        foto = nova;
+        upload = null;
+      }
     } catch (_) {
       aviso = 'Não foi possível abrir a imagem. Verifica as permissões.';
     } finally {
@@ -228,13 +245,33 @@ class _MissaoState extends State<Missao> {
       aviso = null;
     });
     try {
+      envio = avaliacao == null ? 'A enviar fotografia…' : 'A guardar etapa…';
       upload ??= await widget.api.imagem(foto!, 'etapa');
-      final resposta = await widget.api.registar(
+      if (adicional != null) {
+        uploadExtra ??= await widget.api.imagem(adicional!, 'etapa');
+      }
+      final recibo = avaliacao?['avaliacao_id'] as String?;
+      if (mounted && recibo == null) {
+        setState(() => envio = 'A avaliar a peça…');
+      }
+      final resposta = await widget.api.enviarEtapa(
         id!,
         passo,
         upload!,
+        adicional: uploadExtra,
+        avaliacaoId: recibo,
         acabamento: passo == 2 ? acabamento : null,
       );
+      if (recibo == null) {
+        if (resposta['feedback'] is! String ||
+            resposta['melhoria'] is! String ||
+            resposta['estado'] is! String) {
+          throw const FormatException();
+        }
+        avaliacao = resposta;
+        return;
+      }
+      limparAvaliacao();
       final etapa = resposta['data'];
       if (etapa is! Dados ||
           etapa['tipo_etapa'] != Atividade.tipos[passo] ||
@@ -252,10 +289,27 @@ class _MissaoState extends State<Missao> {
       pontos = resposta['pontuacao_final'];
       if (passo == 3 && mounted) widget.concluida();
       aviso = 'Etapa registada com sucesso.';
+    } on AuthException catch (e) {
+      erro = e.statusCode == 409 || (avaliacao != null && e.statusCode >= 500);
+      if (e.statusCode == 410) avaliacao = null;
+      aviso = switch (e.statusCode) {
+        410 => 'A avaliação expirou. Envia novamente para avaliar.',
+        423 => 'Já existe um pedido em curso. Aguarda e tenta novamente.',
+        429 when e.codigo == 'limite_diario' => 'Limite diário de IA atingido. Tenta novamente depois da meia-noite, hora de Lisboa.',
+        422 when e.codigo == 'foto_repetida' =>
+          'Fotografia repetida. Escolhe outra fotografia da etapa atual.',
+        429 => 'Limite de pedidos atingido. Tenta mais tarde.',
+        422 => 'Verifica as fotografias. Usa ângulos diferentes.',
+        503 => 'Avaliação indisponível. Tenta mais tarde.',
+        _ => 'Não foi possível confirmar a etapa. Verifica o progresso.',
+      };
     } catch (_) {
-      erro = true;
-      aviso = 'Envio por confirmar. Verifica o progresso antes de repetir.';
+      erro = avaliacao != null;
+      aviso = erro
+          ? 'Envio por confirmar. Verifica o progresso antes de repetir.'
+          : 'Ligação interrompida. Verifica a ligação e volta a enviar.';
     } finally {
+      envio = null;
       if (mounted) setState(() => ocupado = false);
     }
   }
@@ -292,7 +346,8 @@ class _MissaoState extends State<Missao> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   const SizedBox(height: 18),
-                  if (aviso != null) Text(aviso!, semanticsLabel: aviso),
+                  if (aviso != null && (erro || foto == null))
+                    Text(aviso!, semanticsLabel: aviso),
                   if (repeticao)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),
@@ -322,7 +377,7 @@ class _MissaoState extends State<Missao> {
                     ),
                   if (erro)
                     FilledButton(
-                      onPressed: carregar,
+                      onPressed: ocupado ? null : carregar,
                       child: const Text('Verificar progresso'),
                     )
                   else ...[
@@ -415,12 +470,77 @@ class _MissaoState extends State<Missao> {
                           valor: acabamento,
                           alterar: ocupado
                               ? null
-                              : (v) => setState(() => acabamento = v),
+                              : (v) => setState(() {
+                                  if (v != acabamento) limparAvaliacao();
+                                  acabamento = v;
+                                }),
                         ),
-                      FilledButton(
-                        onPressed: ocupado ? null : enviar,
-                        child: const Text('Enviar fotografia'),
-                      ),
+                      if (adicional != null)
+                        Image.memory(
+                          adicional!,
+                          height: 140,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) =>
+                              const Text('Imagem indisponível'),
+                        ),
+                      if (aviso != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(aviso!, textAlign: TextAlign.center),
+                          ),
+                        ),
+                      if (envio != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Column(
+                            children: [
+                              const LinearProgressIndicator(),
+                              const SizedBox(height: 10),
+                              Semantics(liveRegion: true, child: Text(envio!)),
+                            ],
+                          ),
+                        ),
+                      if (avaliacao case final a?) ...[
+                        FeedbackFotografia(
+                          estado: a['estado'],
+                          feedback: a['feedback'],
+                          melhoria: a['melhoria'],
+                          escolher: ocupado
+                              ? null
+                              : () => escolherOrigem(
+                                  extra: a['estado'] == 'fotografia_adicional',
+                                ),
+                        ),
+                        if (a['estado'] == 'avaliada') ...[
+                          Text(
+                            "Avaliação: ${a['percentagem'].toString().replaceAll('.', ',')} %",
+                            textAlign: TextAlign.center,
+                          ),
+                          if (a['avaliacao_id'] != null) ...[
+                            const Text(
+                              'Confirma em 15 minutos para registar a etapa.',
+                              textAlign: TextAlign.center,
+                            ),
+                            FilledButton(
+                              onPressed: ocupado ? null : enviar,
+                              child: const Text('Confirmar etapa'),
+                            ),
+                          ] else
+                            const Text(
+                              'Precisas de pelo menos 50 % para avançar. Melhora a peça e envia outra fotografia.',
+                            ),
+                          TextButton(
+                            onPressed: ocupado ? null : escolherOrigem,
+                            child: const Text('Melhorar e tentar novamente'),
+                          ),
+                        ],
+                      ] else
+                        FilledButton(
+                          onPressed: ocupado ? null : enviar,
+                          child: const Text('Enviar fotografia'),
+                        ),
                     ],
                     const SizedBox(height: 12),
                     if (widget.guia case final guia?) ...[

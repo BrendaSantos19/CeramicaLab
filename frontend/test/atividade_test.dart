@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:ceramica_lab/screens/learning/leitura.dart';
@@ -29,6 +30,9 @@ class Local extends Atividade {
   int autor = 1;
   int criadas = 0;
   bool falha = false;
+  Completer<void>? espera;
+  AuthException? falhaIA;
+  bool perderResposta = false;
   @override
   Future<http.Response> enviar(http.BaseRequest pedido) async {
     final rota = pedido.url.path.substring(4);
@@ -77,12 +81,24 @@ class Local extends Atividade {
         dados = {
           'data': {'id': ++fotos},
         };
+      case '/etapas/avaliar':
+        await espera?.future;
+        if (falhaIA case final erro?) throw erro;
+        dados = {
+          'estado': 'avaliada',
+          'avaliacao_id': 'teste',
+          'feedback': 'Boa forma',
+          'melhoria': 'Alisa a base',
+          'percentagem': 80,
+        };
       case '/etapas':
+        expect(body['avaliacao_id'], 'teste');
         expect(body['submissao_id'], 5);
         expect(body['upload_id'], fotos);
         if (falha) throw const AuthException(409);
         acabamentosEnviados.add(body['acabamento']);
         etapas.add(body['tipo_etapa']);
+        if (perderResposta) throw TimeoutException('sem resposta');
         dados = {
           'data': {'tipo_etapa': etapas.last, 'pontos': 30},
           'pontuacao_final': etapas.length == 3 ? 90 : null,
@@ -429,6 +445,50 @@ void main() {
     expect(find.text('Ampliar ficha'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  testWidgets(
+    'Bloqueia duplo toque e permite recuperar de quota sem novo upload',
+    (t) async {
+      final api = Local()
+        ..espera = Completer<void>()
+        ..falhaIA = const AuthException(429, codigo: 'limite_diario');
+      await montar(t, api);
+      await tocar(t, 'Enviar foto');
+      await tocar(t, 'Escolher fotografia');
+      final botao = find.text('Enviar fotografia');
+      await t.ensureVisible(botao);
+      await t.pumpAndSettle();
+      await t.tap(botao);
+      await t.tap(botao);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('A avaliar a peça…'), findsOneWidget);
+      expect(
+        api.pedidos.where((p) => p == 'POST /etapas/avaliar'),
+        hasLength(1),
+      );
+      api.espera!.complete();
+      await t.pumpAndSettle();
+      expect(find.textContaining('meia-noite'), findsOneWidget);
+      api.falhaIA = const AuthException(422, codigo: 'foto_repetida');
+      await tocar(t, 'Enviar fotografia');
+      expect(find.textContaining('Fotografia repetida'), findsOneWidget);
+      expect(api.fotos, 1);
+      expect(api.etapas, isEmpty);
+    },
+  );
+  testWidgets('Recupera confirmação perdida sem repetir a avaliação', (
+    t,
+  ) async {
+    final api = Local()..perderResposta = true;
+    await montar(t, api);
+    await tocar(t, 'Enviar foto');
+    await tocar(t, 'Escolher fotografia');
+    await tocar(t, 'Enviar fotografia');
+    await tocar(t, 'Confirmar etapa');
+    await tocar(t, 'Verificar progresso');
+    expect(find.text('Etapa 2 de 3'), findsOneWidget);
+    expect(api.etapas, ['Moldada']);
+    expect(api.pedidos.where((p) => p == 'POST /etapas/avaliar'), hasLength(1));
+  });
   testWidgets('Cria ao começar, regista três etapas e mostra o total', (
     t,
   ) async {
@@ -445,6 +505,7 @@ void main() {
         await tocar(t, 'Ao natural');
       }
       await tocar(t, 'Enviar fotografia');
+      await tocar(t, 'Confirmar etapa');
     }
     expect(api.acabamentosEnviados, [null, null, 'natural']);
     expect(api.etapas, Atividade.tipos);
@@ -463,9 +524,10 @@ void main() {
       await tocar(t, 'Enviar foto');
       await tocar(t, 'Escolher fotografia');
       await tocar(t, 'Enviar fotografia');
+      await tocar(t, 'Confirmar etapa');
       api.falha = false;
       await tocar(t, 'Verificar progresso');
-      await tocar(t, 'Enviar fotografia');
+      await tocar(t, 'Confirmar etapa');
       expect(api.fotos, 1);
       expect(api.etapas, ['Moldada', 'Seca_Lixada']);
       expect(api.criadas, 0);

@@ -186,7 +186,8 @@ class AuthService {
 class AuthException implements Exception {
   final int statusCode;
 
-  const AuthException(this.statusCode);
+  final String? codigo;
+  const AuthException(this.statusCode, {this.codigo});
 
   String get mensagem {
     switch (statusCode) {

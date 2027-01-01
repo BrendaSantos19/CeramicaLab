@@ -223,7 +223,7 @@ class _ConversaState extends State<Conversa> {
           ),
           const Text(
             'A IA pode cometer erros. '
-            'A avaliação das fotografias ainda é simulada.',
+            'Revê a avaliação antes de confirmar a etapa.',
             style: TextStyle(
               fontSize: 13,
               color: AppColors.textPrimary,

@@ -30,7 +30,18 @@ class Atividade {
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 45));
       if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
-        throw AuthException(resposta.statusCode);
+        String? codigo;
+        if (uri.path.endsWith('/etapas/avaliar')) {
+          try {
+            final erro = jsonDecode(utf8.decode(resposta.bodyBytes));
+            if (erro is Map && erro['codigo'] is String) {
+              codigo = erro['codigo'];
+            }
+          } on FormatException {
+            // Uma resposta de rede sem JSON mantém o código HTTP.
+          }
+        }
+        throw AuthException(resposta.statusCode, codigo: codigo);
       }
       return resposta;
     } finally {
@@ -140,19 +151,23 @@ class Atividade {
     return peca;
   }
 
-  Future<Dados> registar(
+  Future<Dados> enviarEtapa(
     int id,
     int indice,
     int upload, {
     String? acabamento,
+    int? adicional,
+    String? avaliacaoId,
   }) async {
     return await pedir(
-      '/etapas',
+      avaliacaoId == null ? '/etapas/avaliar' : '/etapas',
       dados: {
         'submissao_id': id,
         'tipo_etapa': tipos[indice],
         if (indice == 2 && acabamento != null) 'acabamento': acabamento,
         'upload_id': upload,
+        'upload_adicional_id': ?adicional,
+        'avaliacao_id': ?avaliacaoId,
       },
     ) as Dados;
   }
