@@ -18,6 +18,12 @@ class Upload extends Model
         return str_starts_with($this->caminho, "local/$id/") || str_starts_with($this->caminho, "azure/$id/");
     }
 
+    public function formatoSuportado(): bool
+    {
+        return preg_match('~^(local|azure)/[1-9][0-9]*/[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$~D', $this->caminho)
+            && in_array($this->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true);
+    }
+
     public static function validarImagem(string $tipo, int $id): \Closure
     {
         return function ($campo, $valor, $falhar) use ($tipo, $id) {

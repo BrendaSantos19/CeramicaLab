@@ -29,6 +29,19 @@ class Modelo extends Model
         ];
     }
 
+    public static function permitidos(Utilizador $conta)
+    {
+        $ordem = $conta->nivel?->ordem;
+        abort_unless(is_numeric($ordem), 403, 'Nível indisponível.');
+
+        return self::whereHas('nivel', fn ($q) => $q->where('ordem', '<=', $ordem))->select('id');
+    }
+
+    public static function verificarAcesso(Utilizador $conta, int $modelo): void
+    {
+        abort_unless(self::permitidos($conta)->whereKey($modelo)->exists(), 403, 'Ainda não atingiste o nível deste modelo.');
+    }
+
     public function nivel()
     {
         return $this->belongsTo(Nivel::class, 'nivel_id');

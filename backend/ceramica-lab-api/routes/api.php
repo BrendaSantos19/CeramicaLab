@@ -59,9 +59,15 @@ Route::middleware(['auth:sanctum', ContaApi::class])->group(function () {
     Route::get('/dashboard/{id}', [DashboardController::class, 'show']);
     Route::post('/chat/enviar', [ChatController::class, 'enviar']);
     Route::get('/chat/{id}', [ChatController::class, 'historico']);
+    Route::patch('/posts/{id}', [PostController::class, 'editar']);
+    Route::post('/posts/{id}/reportar', [PostController::class, 'reportar'])->middleware('throttle:5,1');
     Route::post('/posts', [PostController::class, 'store']);
     Route::post('/comentarios', [ComentarioController::class, 'store']);
+    Route::get('/comunidade', [PostController::class, 'comunidade']);
+    Route::get('/comunidade/{id}/comentarios', [ComentarioController::class, 'comunidade']);
+    Route::delete('/posts/{id}/gosto', [GostoController::class, 'remover']);
     Route::post('/gostos', [GostoController::class, 'store']);
+    Route::get('/seguir', [SeguirController::class, 'index']);
     Route::post('/seguir', [SeguirController::class, 'seguir']);
     Route::delete('/seguir', [SeguirController::class, 'deixarSeguir']);
     Route::post('/produtos', [ProdutoController::class, 'store']);

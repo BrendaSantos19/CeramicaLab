@@ -26,6 +26,8 @@ beforeEach(function () {
             data_atribuicao TEXT, UNIQUE(utilizador_id,medalha_id));
         INSERT INTO utilizador VALUES (1,1,0,'ativo'), (2,1,0,'banido');
         INSERT INTO modelo VALUES (1,90);
+        ALTER TABLE modelo ADD COLUMN nivel_id INTEGER DEFAULT 1;
+        CREATE TABLE chat_conversa(id INTEGER PRIMARY KEY, utilizador_id INTEGER, submissao_id INTEGER, data_criacao TEXT);
         INSERT INTO upload VALUES (1,'etapa'),(2,'etapa'),(3,'etapa'),(4,'perfil');
         INSERT INTO nivel VALUES (1,'Iniciante',0,499,1),(2,'Intermedio',500,1499,2),
             (3,'Avancado',1500,2999,3),(4,'Especialista',3000,NULL,4);
@@ -86,7 +88,12 @@ it('atribui pontos e medalhas apenas uma vez por conclusão', function ($inicio,
     foreach ([0, 1, 2] as $i) {
         $res = ($this->etapa)($i, $id)->assertCreated();
     }
-    $res->assertJsonPath('novas_medalhas', [])->assertJsonPath('subiu_nivel', false);
+    $res->assertJsonPath('repeticao', true)->assertJsonPath('pontuacao_final', 0);
+    $autor = DB::table('utilizador')->find(1);
+    expect($autor->pontuacao_total)->toBe($inicio + 73)
+        ->and(DB::table('nivel')->find($autor->nivel_id)->nome)->toBe($nivel)
+        ->and(DB::table('utilizador_medalha')->count())->toBe($quantidade)
+        ->and(DB::table('chat_conversa')->count())->toBe(1);
 })->with([[427, 'Intermedio', 2], [1427, 'Avancado', 3], [2927, 'Especialista', 4]]);
 
 it('desbloqueia a primeira peça abaixo de 50 pontos', function () {

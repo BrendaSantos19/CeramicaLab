@@ -9,6 +9,16 @@ use App\Models\Comentario;
 
 class ComentarioController extends Controller
 {
+    public function comunidade(int $id)
+    {
+        Post::where('estado_moderacao', 'ativo')->findOrFail($id);
+
+        return response()->json(Comentario::where('post_id', $id)
+            ->where('estado_moderacao', 'ativo')
+            ->addSelect(['nome_autor' => \App\Models\Utilizador::select('nome')->whereColumn('utilizador.id', 'comentario.utilizador_id')])
+            ->orderBy('data_criacao')->orderBy('id')->get());
+    }
+
     public function index($postId)
     {
         Post::where('estado_moderacao', 'ativo')->findOrFail($postId);
@@ -38,7 +48,7 @@ class ComentarioController extends Controller
 
         return response()->json([
             'message' => 'Comentário criado.',
-            'data' => $comentario
+            'data' => [...$comentario->toArray(), 'nome_autor' => $request->user()->nome]
         ], 201);
     }
 }

@@ -74,6 +74,21 @@ beforeEach(function () {
     $this->anunciar = fn () => $this->postJson('/api/produtos', $this->produto)->assertCreated();
 });
 
+it('preserva a missão mas bloqueia os percursos acima do nível', function () {
+    $id = $this->postJson('/api/submissoes', ['modelo_id'=>1])->assertCreated()->json('conversa_id');
+    DB::table('modelo')->update(['nivel_id'=>2]);
+    $this->getJson('/api/submissoes')->assertJsonCount(0);
+    $this->getJson('/api/submissoes/2')->assertNotFound();
+    $this->postJson('/api/submissoes', ['modelo_id'=>1])->assertForbidden();
+    $this->postJson('/api/etapas', ['submissao_id'=>2,'tipo_etapa'=>'Moldada','upload_id'=>1])->assertForbidden();
+    $this->getJson('/api/chat/'.$id)->assertForbidden();
+    $this->postJson('/api/chat/enviar',['submissao_id'=>2,'mensagem'=>'Teste'])->assertForbidden();
+    DB::table('utilizador')->where('id',1)->update(['nivel_id'=>2]);
+    auth()->forgetGuards();
+    $this->getJson('/api/submissoes/2')->assertOk();
+    $this->getJson('/api/chat/'.$id)->assertOk();
+});
+
 it('consulta catálogo, perfil, progresso e detalhes', function () {
     $this->getJson('/api/temas')->assertOk()->assertJsonPath('0.nome', 'Flores');
     $this->getJson('/api/modelos?tema=1&nivel=1')->assertOk()->assertJsonPath('data.0.titulo', 'Rosa');
@@ -98,6 +113,7 @@ it('edita perfil e associa e remove tema', function () {
 });
 
 it('envia mensagem e recupera o histórico', function () {
+    simularChatAzure();
     $this->postJson('/api/chat/enviar', ['utilizador_id' => 1, 'submissao_id' => 1, 'mensagem' => 'Como pintar?'])->assertOk()->assertJsonStructure(['resposta']);
     $this->getJson('/api/chat/1')->assertOk()->assertJsonCount(2);
 });
@@ -110,7 +126,7 @@ it('publica, comenta, gosta e segue', function () {
     $this->postJson('/api/comentarios', $dados + ['texto' => 'Boa!'])->assertCreated();
     $this->getJson('/api/posts/1/comentarios')->assertOk()->assertJsonPath('0.texto', 'Boa!');
     $this->postJson('/api/gostos', $dados)->assertCreated();
-    $this->postJson('/api/gostos', $dados)->assertStatus(400);
+    $this->postJson('/api/gostos', $dados)->assertOk()->assertJsonPath('gostei', true)->assertJsonPath('total', 1);
     $this->getJson('/api/posts/1/gostos')->assertOk()->assertJsonPath('total', 1);
     $par = ['seguidor_id' => 2, 'seguido_id' => 1];
     $this->postJson('/api/seguir', $par)->assertCreated();
@@ -160,6 +176,7 @@ it('omite publicações ocultas', function () {
 });
 
 it('protege o histórico de chat sem sessão', function () {
+    simularChatAzure();
     $this->postJson('/api/chat/enviar', ['utilizador_id' => 1, 'submissao_id' => 1, 'mensagem' => 'Teste'])->assertOk();
     auth()->forgetGuards();
     $this->withoutToken()->getJson('/api/chat/1')->assertUnauthorized();
@@ -237,6 +254,7 @@ it('recusa contas suspensas', function ($estado) {
 })->with(['banido', 'inativo']);
 
 it('isola contas, conversas e peças', function () {
+    simularChatAzure();
     $this->postJson('/api/chat/enviar', ['submissao_id' => 1, 'mensagem' => 'Teste'])->assertOk();
     ($this->entrar)(2);
     foreach (['chat/1', 'perfil/1', 'dashboard/1', 'submissoes/1'] as $url) {
@@ -365,4 +383,134 @@ it('permite editar apenas a fotografia e recusa imagens de outro titular', funct
     $this->putJson('/api/perfil/1',['upload_id'=>1])->assertUnprocessable();
     ($this->entrar)(2);
     $this->putJson('/api/perfil/2',['upload_id'=>4])->assertUnprocessable();
+});
+
+function simularChatAzure(int $status = 200): void
+{
+    Http::preventStrayRequests();
+    config(['uploads.ca' => null, 'services.azure_openai' => [
+        'enabled' => true, 'endpoint' => 'https://teste.openai.azure.com',
+        'key' => 'ficticia', 'deployment' => 'teste', 'timeout' => 5,
+        'max_tokens' => 500, 'chat_daily_limit' => 10, 'global_daily_limit' => 20,
+        'token_daily_limit' => 100000,
+    ]]);
+    Http::fake(['https://teste.openai.azure.com/*' => Http::response([
+        'choices' => [['message' => ['content' => 'Molda a pétala.']]],
+    ], $status)]);
+}
+
+it('usa a tentativa atual e apenas as oito mensagens recentes da mesma conversa', function () {
+    simularChatAzure();
+    DB::table('utilizador_submissao')->insert(['id'=>2,'modelo_id'=>1,'utilizador_id'=>1,'estado_geral'=>'Em Progresso']);
+    DB::table('submissao_etapa')->insert(['submissao_id'=>2,'tipo_etapa'=>'Moldada']);
+    DB::table('chat_conversa')->insert(['id'=>1,'utilizador_id'=>1,'submissao_id'=>1]);
+    foreach (range(1,11) as $i) {
+        DB::table('chat_mensagem')->insert(['conversa_id'=>$i===11 ? 2 : 1,
+            'remetente'=>$i%2 ? 'utilizador':'IA','mensagem'=>"texto$i",'data_criacao'=>'2026-01-01']);
+    }
+    $this->postJson('/api/chat/enviar',['submissao_id'=>2,'mensagem'=>'Como pintar?'])
+        ->assertOk()->assertExactJson(['resposta'=>'Molda a pétala.']);
+    Http::assertSent(function ($request) {
+        $m = $request['messages'];
+        expect($m)->toHaveCount(10)
+            ->and($m[0]['role'])->toBe('system')
+            ->and($m[0]['content'])->toContain('Modelo: Rosa','Dificuldade: Iniciante','Peça seca e lixada','1 de 3')
+            ->and($m[1])->toBe(['role'=>'user','content'=>'texto3'])
+            ->and($m[8])->toBe(['role'=>'assistant','content'=>'texto10'])
+            ->and($m[9]['content'])->toBe('Como pintar?');
+        return true;
+    });
+    expect(DB::table('chat_mensagem')->where('conversa_id',1)->orderByDesc('id')->limit(2)->pluck('mensagem')->all())
+        ->toBe(['Molda a pétala.','Como pintar?']);
+});
+
+it('omite a simulação antiga e reconhece a missão concluída', function () {
+    simularChatAzure();
+    DB::table('chat_conversa')->insert(['id'=>1,'utilizador_id'=>1,'submissao_id'=>1]);
+    foreach (['utilizador'=>'Teste','IA'=>'Esta é uma resposta mock da IA.'] as $autor=>$texto) {
+        DB::table('chat_mensagem')->insert(['conversa_id'=>1,'remetente'=>$autor,'mensagem'=>$texto]);
+    }
+    $this->postJson('/api/chat/enviar',['submissao_id'=>1,'mensagem'=>'Dicas?'])->assertOk();
+    Http::assertSent(fn ($r)=>count($r['messages'])===2 && str_contains($r['messages'][0]['content'],'Missão concluída'));
+    expect(DB::table('chat_mensagem')->count())->toBe(4);
+});
+
+it('evita pedidos e gravações de mensagens quando o chat está bloqueado', function ($ativo,$status) {
+    simularChatAzure();
+    config(['services.azure_openai.enabled'=>$ativo,'services.azure_openai.chat_daily_limit'=>0]);
+    $this->postJson('/api/chat/enviar',['submissao_id'=>1,'mensagem'=>'Teste'])->assertStatus($status);
+    Http::assertNothingSent();
+    expect(DB::table('chat_mensagem')->count())->toBe(0);
+    if (!$ativo) expect(DB::table('chat_conversa')->count())->toBe(0);
+})->with([[false,503],[true,429]]);
+
+it('não grava perguntas órfãs se o Azure falhar', function ($erro,$status) {
+    simularChatAzure($erro);
+    $this->postJson('/api/chat/enviar',['submissao_id'=>1,'mensagem'=>'Teste'])->assertStatus($status);
+    Http::assertSentCount(1);
+    expect(DB::table('chat_mensagem')->count())->toBe(0);
+})->with([[429,429],[500,503]]);
+it('recusa a submissão de outra conta antes de contactar a IA', function () {
+    simularChatAzure();
+    DB::table('utilizador_submissao')->update(['utilizador_id'=>2]);
+    $this->postJson('/api/chat/enviar',['submissao_id'=>1,'mensagem'=>'Teste'])->assertNotFound();
+    Http::assertNothingSent();
+    expect(DB::table('chat_conversa')->count())->toBe(0);
+});
+
+it('envia ao chat apenas a ficha escolhida, com materiais e passos ordenados', function ($id, $titulo, $trecho) {
+    simularChatAzure();
+    $guias = json_decode(file_get_contents(resource_path('dados/guias.json')), true, 512, JSON_THROW_ON_ERROR);
+    $guia = $guias[$id];
+    expect($guia['titulo'])->toBe($titulo)
+        ->and($guia['passos'])->toHaveCount(12)
+        ->and(implode(' ', $guia['passos']))->toContain($trecho);
+
+    DB::statement('ALTER TABLE modelo ADD COLUMN descricao TEXT');
+    DB::table('modelo')->update(['titulo' => $titulo, 'descricao' => str_repeat('á', 850)]);
+    $this->postJson('/api/chat/enviar', ['submissao_id'=>1, 'mensagem'=>'Como começo?'])->assertOk();
+    Http::assertSentCount(1);
+    Http::assertSent(function ($pedido) use ($guia, $guias, $id) {
+        $texto = $pedido['messages'][0]['content'];
+        expect(mb_strlen($texto))->toBeLessThanOrEqual(4000)
+            ->and($texto)->toContain($guia['materiais']);
+        $linhas = [];
+        foreach ($guia['passos'] as $i => $passo) {
+            $linhas[] = ($i + 1).'. '.$passo;
+        }
+        expect($texto)->toContain(implode("\n", $linhas));
+        foreach ($guias as $chave => $outra) {
+            if ($chave !== $id) {
+                expect($texto)->not->toContain($outra['materiais']);
+            }
+        }
+        return true;
+    });
+})->with([
+    ['missao_gato', 'Gatinho Sentado', 'marca os dedos'],
+    ['missao_rosa', 'Rosa Decorativa', 'bordos das pétalas'],
+    ['missao_raposa', 'Raposa Anime', 'cauda volumosa'],
+    ['missao_dragao', 'Mini Dragão', 'asas e escamas'],
+    ['missao_coruja', 'Coruja Realista', 'penas do peito'],
+]);
+
+it('reconhece o dragão sem acento e não inventa uma ficha desconhecida', function () {
+    $guias = app(\App\Services\GuiaModeloService::class);
+    expect($guias->procurar(' MINI DRAGAO ')['titulo'])->toBe('Mini Dragão')
+        ->and($guias->procurar('Modelo inexistente'))->toBeNull()
+        ->and($guias->instrucoes('Modelo inexistente'))->toContain('Ficha oficial indisponível');
+});
+
+it('valida o acabamento antes de registar uma etapa',function(){
+    $this->postJson('/api/submissoes',['modelo_id'=>1])->assertCreated();
+    $dados=['submissao_id'=>2,'upload_id'=>1];
+    foreach ([['Moldada','natural'],['Finalizada','desconhecido']] as [$tipo,$valor]) {
+        $this->postJson('/api/etapas',$dados+['tipo_etapa'=>$tipo,'acabamento'=>$valor])
+            ->assertUnprocessable()->assertJsonValidationErrors('acabamento');
+    }
+    foreach (['Moldada','Seca_Lixada','Finalizada'] as $i=>$tipo) {
+        $dados['upload_id']=$i+1;
+        if ($i===2) $dados['acabamento']='natural';
+        $this->postJson('/api/etapas',$dados+['tipo_etapa'=>$tipo])->assertCreated();
+    }
 });

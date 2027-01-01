@@ -9,36 +9,34 @@ use App\Models\Gosto;
 
 class GostoController extends Controller
 {
-    public function store(
-        CriarGostoRequest $request
-    )
+    public function store(CriarGostoRequest $request)
     {
-        $gostoExistente = Gosto::where(
-            'post_id',
-            $request->post_id
-        )
-        ->where(
-            'utilizador_id',
-            $request->utilizador_id
-        )
-        ->exists();
+        return $this->alterar((int) $request->post_id, (int) $request->user()->getKey(), true);
+    }
 
-        if ($gostoExistente) {
+    public function remover(\Illuminate\Http\Request $request, int $id)
+    {
+        return $this->alterar($id, (int) $request->user()->getKey(), false);
+    }
+
+    private function alterar(int $postId, int $autor, bool $adicionar)
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($postId, $autor, $adicionar) {
+            Post::where('estado_moderacao', 'ativo')->lockForUpdate()->findOrFail($postId);
+            $chaves = ['post_id' => $postId, 'utilizador_id' => $autor];
+            $gosto = null;
+            if ($adicionar) {
+                $gosto = Gosto::firstOrCreate($chaves, ['data_criacao' => now()]);
+            } else {
+                Gosto::where($chaves)->delete();
+            }
+
             return response()->json([
-                'message' => 'Já colocou gosto nesta publicação.'
-            ], 400);
-        }
-
-        $gosto = Gosto::create([
-            'post_id' => $request->post_id,
-            'utilizador_id' => $request->utilizador_id,
-            'data_criacao' => now()
-        ]);
-
-        return response()->json([
-            'message' => 'Gosto registado.',
-            'data' => $gosto
-        ], 201);
+                'data' => $gosto,
+                'gostei' => $adicionar,
+                'total' => Gosto::where('post_id', $postId)->count(),
+            ], $gosto?->wasRecentlyCreated ? 201 : 200);
+        }, 3);
     }
 
     public function count($postId)

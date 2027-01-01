@@ -35,4 +35,36 @@ return [
         ],
     ],
 
+    'azure_openai' => [
+        'enabled' => env('AZURE_OPENAI_ENABLED', false),
+
+        'endpoint' => env('AZURE_OPENAI_ENDPOINT'),
+
+        'key' => env('AZURE_OPENAI_KEY'),
+
+        'deployment' => env('AZURE_OPENAI_DEPLOYMENT'),
+
+        'max_tokens' => (int) env(
+            'AZURE_OPENAI_MAX_TOKENS', 500
+        ),
+
+        'timeout' => (int) env(
+            'AZURE_OPENAI_TIMEOUT', 45
+        ),
+
+        'chat_daily_limit' => (int) env(
+            'AZURE_OPENAI_CHAT_DAILY_LIMIT', 30
+        ),
+
+        'image_daily_limit' => (int) env(
+            'AZURE_OPENAI_IMAGE_DAILY_LIMIT', 15
+        ),
+
+        'token_daily_limit' => (int) env('AZURE_OPENAI_TOKEN_DAILY_LIMIT', 100000),
+
+        'global_daily_limit' => (int) env(
+            'AZURE_OPENAI_GLOBAL_DAILY_LIMIT', 150
+        ),
+    ],
+
 ];

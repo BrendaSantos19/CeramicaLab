@@ -66,8 +66,7 @@ class UploadController extends Controller
 
     private function imagem(Upload $upload, ImagemStorage $storage)
     {
-        abort_unless(preg_match('~^(local|azure)/[1-9][0-9]*/[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$~D', $upload->caminho)
-            && in_array($upload->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+        abort_unless($upload->formatoSuportado(), 404);
 
         return response($storage->ler($upload->caminho), 200, [
             'Content-Type' => $upload->mime_type,

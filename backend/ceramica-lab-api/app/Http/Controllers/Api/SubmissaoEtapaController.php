@@ -19,8 +19,10 @@ class SubmissaoEtapaController extends Controller
     ): JsonResponse {
         $dados = $request->validated();
 
-        return DB::transaction(function () use ($dados, $avaliacao, $gamificacao) {
-            $peca = UtilizadorSubmissao::lockForUpdate()->findOrFail($dados['submissao_id']);
+        return DB::transaction(function () use ($dados, $avaliacao, $gamificacao, $request) {
+            $autor = \App\Models\Utilizador::lockForUpdate()->findOrFail($request->user()->getKey());
+            $peca = UtilizadorSubmissao::where('utilizador_id', $autor->id)->lockForUpdate()->findOrFail($dados['submissao_id']);
+            \App\Models\Modelo::verificarAcesso($autor, $peca->modelo_id);
             abort_if($peca->estado_geral !== 'Em Progresso' || $peca->percentagem_conclusao >= 100,
                 409, 'Submissão já concluída.');
 
@@ -34,6 +36,11 @@ class SubmissaoEtapaController extends Controller
 
             $maximo = $peca->modelo->pontuacao_maxima;
             $resultado = $avaliacao->avaliar($tipo, $maximo);
+            $repeticao = UtilizadorSubmissao::where('utilizador_id', $autor->id)
+                ->where('modelo_id', $peca->modelo_id)->where('estado_geral', 'Concluido')->exists();
+            if ($repeticao) {
+                $resultado['pontos'] = 0;
+            }
             $etapa = $peca->etapas()->create([
                 'upload_id' => $dados['upload_id'],
                 'tipo_etapa' => $tipo,
@@ -46,7 +53,7 @@ class SubmissaoEtapaController extends Controller
             if ($concluida) {
                 $peca->estado_geral = 'Concluido';
                 // Etapas anteriores à nova distribuição podem ter valores superiores.
-                $peca->pontuacao_final = min($maximo, $anteriores->sum('pontos') + $etapa->pontos);
+                $peca->pontuacao_final = $repeticao ? 0 : min($maximo, $anteriores->sum('pontos') + $etapa->pontos);
             }
             $peca->save();
 
@@ -56,7 +63,8 @@ class SubmissaoEtapaController extends Controller
                 'avaliacao_simulada' => true,
                 'percentagem_conclusao' => $peca->percentagem_conclusao,
                 'pontuacao_final' => $peca->pontuacao_final,
-                ...($concluida ? $gamificacao->atualizarUtilizador($peca) : []),
+                'repeticao' => $repeticao,
+                ...($concluida && ! $repeticao ? $gamificacao->atualizarUtilizador($peca) : []),
             ], 201);
         }, 3);
     }

@@ -8,6 +8,14 @@ use App\Models\Seguir;
 
 class SeguirController extends Controller
 {
+    public function index(\Illuminate\Http\Request $request): \Illuminate\Http\JsonResponse
+    {
+        $ids = Seguir::where('seguidor_id', $request->user()->getKey())
+            ->distinct()->pluck('seguido_id')->map(fn ($id) => (int) $id);
+
+        return response()->json(['seguidos' => $ids->values()]);
+    }
+
     public function seguir(
         SeguirUtilizadorRequest $request
     )

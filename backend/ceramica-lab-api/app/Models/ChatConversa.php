@@ -25,6 +25,18 @@ class ChatConversa extends Model
         ];
     }
 
+    // Chamar dentro da transação com o artista bloqueado.
+    public static function daPeca(UtilizadorSubmissao $peca): self
+    {
+        $ids = UtilizadorSubmissao::where('utilizador_id', $peca->utilizador_id)
+            ->where('modelo_id', $peca->modelo_id)->select('id');
+
+        return self::where('utilizador_id', $peca->utilizador_id)
+            ->whereIn('submissao_id', $ids)->oldest('id')->first()
+            ?? self::create(['utilizador_id' => $peca->utilizador_id,
+                'submissao_id' => $peca->id, 'data_criacao' => now()]);
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class);
