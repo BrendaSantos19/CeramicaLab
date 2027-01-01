@@ -131,3 +131,28 @@ Em **Editar perfil**, escolher uma fotografia, ajustar o zoom e o enquadramento,
 4. Deslizar até ao final dos temas e terminar sessão. A barra de navegação deve manter-se fixa.
 
 O teste manual no HONOR Pad X8a confirmou a edição e o recorte. O ajuste final da deslocação foi verificado por testes de widgets. A execução no iPhone continua pendente.
+
+
+# Como executar a aplicação nos próximos dias
+Sempre que voltares a ligar o tablet, poderás seguir esta sequência.
+
+## Terminal 1 — Backend
+```bash
+cd C:\CeramicaLab\backend\ceramica-lab-api
+
+php artisan serve --host=127.0.0.1 --port=8137
+```
+
+## Terminal 2 — Frontend
+```bash
+cd C:\CeramicaLab\frontend
+
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+
+& $adb reverse tcp:8137 tcp:8137
+
+flutter run --no-pub -t lib/main.dart --dart-define-from-file=config.tablet.json
+```
+## Ensaio local de fotografias
+
+Com um tablet ligado, usa `flutter run --no-pub -t lib/ensaio_fotografia.dart` para testar a substituição e a segunda vista sem enviar imagens. Termina com `q` e volta a executar o comando do Terminal 2. A aplicação principal precisa do ficheiro local `config.tablet.json` durante a compilação para obter a URL da API e os identificadores de autenticação. Um reinício rápido não carrega novos parâmetros. Se houver vários dispositivos, indica o tablet com `-s` no adb e `-d` no Flutter.
