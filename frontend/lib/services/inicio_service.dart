@@ -26,11 +26,13 @@ enum NivelInicio {
 }
 
 class ProgressoInicio {
+  final int? conta;
   final String nome;
   final int nivelId;
   final NivelInicio nivel;
   final int pontos;
   const ProgressoInicio({
+    this.conta,
     required this.nome,
     required this.nivelId,
     required this.nivel,
@@ -66,6 +68,7 @@ class InicioService {
       throw const FormatException('Progresso incompleto');
     }
     return ProgressoInicio(
+      conta: id,
       nome: nome,
       nivelId: nivelId,
       nivel: NivelInicio.ler(nivel),
@@ -83,6 +86,12 @@ class InicioService {
     final lista = resposta['data'];
     if (lista is! List) throw const FormatException('Catálogo inválido');
     return lista
+        .where(
+          (m) =>
+              m['nivel']?['nome'] == null ||
+              NivelInicio.ler(m['nivel']['nome']).index <=
+                  progresso.nivel.index,
+        )
         .take(3)
         .map((item) {
           if (item is! Dados ||

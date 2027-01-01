@@ -12,8 +12,6 @@ class LevelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = Responsive.scale(context);
-
     return Container(
       width: double.infinity,
 
@@ -28,10 +26,7 @@ class LevelCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-          Text(
-            'O seu nível atual',
-            style: AppTextStyles.pageTitle.copyWith(fontSize: 18 * scale),
-          ),
+          Text('O seu nível atual', style: AppTextStyles.sectionTitle),
 
           const SizedBox(height: 12),
 
@@ -94,10 +89,7 @@ class _LevelItem extends StatelessWidget {
               nivel.titulo,
               textAlign: TextAlign.center,
 
-              style: AppTextStyles.caption.copyWith(
-                fontFamily: 'Lora',
-                fontSize: 11 * scale,
-
+              style: AppTextStyles.sectionSubtitle.copyWith(
                 fontWeight: selecionado ? FontWeight.w600 : FontWeight.w400,
 
                 color: AppColors.textPrimary,

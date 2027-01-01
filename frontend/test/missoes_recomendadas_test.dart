@@ -1,3 +1,5 @@
+import 'package:ceramica_lab/widgets/capa_modelo.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -62,10 +64,10 @@ void main() {
       pendente.complete([gato, rosa]);
       await t.pumpAndSettle();
       expect(
-        find.image(const AssetImage('assets/images/missao_gato.png')),
-        findsOneWidget,
+        t.widgetList<CapaModelo>(find.byType(CapaModelo)).map((c) => c.foto),
+        ['missao_gato', 'missao_rosa'],
       );
-      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.palette_outlined), findsNothing);
       expect(find.text('Iniciante · Até 90 pontos'), findsOneWidget);
       expect(find.text('Iniciante · Até 1 ponto'), findsOneWidget);
       await t.tap(find.text('Rosa Decorativa'));

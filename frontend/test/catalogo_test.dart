@@ -17,9 +17,9 @@ class Exemplo extends Catalogo {
         {
           'titulo': 'Peça $t',
           'tema': {'nome': t},
-          'nivel': {'nome': 'Iniciante'},
+          'nivel': {'nome': t == 'Animais' ? 'Especialista' : 'Iniciante'},
           'pontuacao_maxima': 90,
-          'descricao': 'Descrição',
+          'descricao': 'Descrição da peça',
         },
     ];
   }
@@ -155,7 +155,7 @@ void main() {
       await tester.tap(find.text('Gatinho Sentado'));
       await tester.pumpAndSettle();
       expect(find.text('Modelar um gatinho'), findsOneWidget);
-      await tester.tap(find.text('Voltar ao catálogo'));
+      await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
       expect(api.pedidos, 0);
       await tester.ensureVisible(find.text('Explorar aprendizagem'));
@@ -271,6 +271,10 @@ void main() {
   });
 
   testWidgets('repete, filtra e abre uma peça', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     final api = Exemplo();
     await tester.pumpWidget(
       MaterialApp(
@@ -292,7 +296,25 @@ void main() {
     await tester.tap(find.text('Tentar novamente'));
     await tester.pumpAndSettle();
 
+    final lista = find.byType(ListView);
+    await tester.scrollUntilVisible(
+      find.text('Peça Animais'),
+      100,
+      scrollable: find
+          .descendant(of: lista, matching: find.byType(Scrollable))
+          .first,
+      maxScrolls: 8,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Peça Animais'), findsOneWidget);
+    expect(find.text('Bloqueado'), findsOneWidget);
+    await tester.ensureVisible(find.text('Peça Animais'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Peça Animais'));
+    await tester.pumpAndSettle();
+    expect(find.text('Voltar'), findsNothing);
+    await tester.drag(lista, const Offset(0, 800));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Flores'));
     await tester.pumpAndSettle();
@@ -305,9 +327,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.pedidos, 2);
     expect(find.text('Peça Animais'), findsNothing);
+    await tester.ensureVisible(find.text('Peça Flores'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Peça Flores'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Descrição'), findsOneWidget);
+    expect(find.text('Descrição da peça'), findsOneWidget);
+    expect(find.text('Ouvir áudio'), findsOneWidget);
+    expect(find.text('Começar missão'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Voltar'), findsNothing);
+    expect(find.text('Peça Flores'), findsOneWidget);
+    expect(find.text('Peça Animais'), findsNothing);
+    expect(api.pedidos, 2);
   });
+  testWidgets(
+    'Mantém tema, nível e posição e fecha a aula ao mudar de separador',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(686, 650);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final api = Exemplo()..pedidos = 1;
+      await t.pumpWidget(
+        MaterialApp(
+          home: CatalogoPage(
+            auth: AuthExemplo()..utilizador = 'Ana',
+            api: api,
+            nome: 'Ana',
+            onLogout: () {},
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      Future<void> tocar(String nome) async {
+        final alvo = find.text(nome);
+        await Scrollable.ensureVisible(t.element(alvo), alignment: 0.5);
+        await t.pumpAndSettle();
+        await t.tap(alvo);
+        await t.pumpAndSettle();
+      }
+
+      await tocar('Aprender');
+      await tocar('Flores');
+      await tocar('Iniciante');
+      final alvo = find.text('Peça Flores');
+      await Scrollable.ensureVisible(t.element(alvo), alignment: 0.5);
+      await t.pumpAndSettle();
+      double deslocamento() => Scrollable.of(t.element(alvo)).position.pixels;
+      final lista = Scrollable.of(t.element(alvo)).position;
+      lista.jumpTo(lista.maxScrollExtent);
+      await t.pumpAndSettle();
+      final anterior = deslocamento();
+      expect(anterior, greaterThan(0));
+      await t.tap(alvo);
+      await t.pumpAndSettle();
+      await tocar('Voltar');
+      expect(deslocamento(), closeTo(anterior, 1));
+      Scrollable.of(t.element(alvo)).position.jumpTo(0);
+      await t.pumpAndSettle();
+      for (final nome in ['Flores', 'Iniciante']) {
+        expect(
+          t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, nome)).selected,
+          isTrue,
+        );
+      }
+      await tocar('Peça Flores');
+      await tocar('Chat');
+      expect(find.text('Conversas'), findsOneWidget);
+      await tocar('Aprender');
+      expect(find.text('Voltar'), findsNothing);
+      expect(api.pedidos, 2);
+    },
+  );
 }

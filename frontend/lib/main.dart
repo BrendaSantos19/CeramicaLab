@@ -1,3 +1,12 @@
+import 'screens/learning/detalhe_aula.dart';
+import 'services/atividade.dart';
+import 'screens/comunidade.dart';
+import 'screens/learning/conversa.dart';
+
+import 'package:ceramica_lab/core/utils/texto_catalogo.dart';
+
+import 'screens/learning/cartao_aula.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:ceramica_lab/services/catalogo.dart';
@@ -75,55 +84,85 @@ class CatalogoPage extends StatefulWidget {
 class _CatalogoPageState extends State<CatalogoPage> {
   late final InicioService inicioService = InicioService(widget.auth);
   late final PerfilService perfilService = PerfilService(widget.auth);
-  late Future<List<Dados>> carga = widget.api.modelos();
+  Future<(List<Dados>, ProgressoInicio)> carregar() =>
+      (widget.api.modelos(), inicioService.progresso()).wait;
+  Future<(List<Dados>, ProgressoInicio)>? carga;
+  void renovar() {
+    if (!mounted) return;
+    setState(() {
+      revisao++;
+      carga = null;
+    });
+  }
+
   String? tema;
+  NivelInicio? dificuldade;
   void atualizar() => setState(() {
     tema = null;
-    carga = widget.api.modelos();
+    dificuldade = null;
+    carga = carregar();
   });
 
-  void detalhe(Dados m) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(m['tema']['nome'], style: Theme.of(ctx).textTheme.labelLarge),
-            Text(m['titulo'], style: Theme.of(ctx).textTheme.headlineMedium),
-            const SizedBox(height: 12),
-            Text(m['descricao']),
-            const SizedBox(height: 20),
-            Text(
-              "${m['nivel']['nome']}   ·   Até ${m['pontuacao_maxima']} pontos",
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Voltar ao catálogo'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+  final scrollCatalogo = ScrollController();
+  @override
+  void dispose() {
+    scrollCatalogo.dispose();
+    super.dispose();
+  }
+
+  int revisao = 0;
+  Dados? aula;
+  double? posicaoCatalogo;
+  void detalhe(Dados m) {
+    posicaoCatalogo = scrollCatalogo.hasClients ? scrollCatalogo.offset : null;
+    setState(() => aula = m);
+  }
+
+  void fecharAula() {
+    final anterior = posicaoCatalogo;
+    setState(() => aula = null);
+    if (anterior == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scrollCatalogo.hasClients || aula != null) return;
+      final destino = anterior
+          .clamp(0.0, scrollCatalogo.position.maxScrollExtent)
+          .toDouble();
+      if (scrollCatalogo.offset != destino) scrollCatalogo.jumpTo(destino);
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Navegacao(
+    comunidade: Comunidade(Atividade(widget.auth)),
+    chat: Conversas(
+      Atividade(widget.auth),
+      atualizar: () {
+        renovar();
+      },
+    ),
+    detalhe: aula == null
+        ? null
+        : DetalheAula(
+            modelo: aula!,
+            voltar: fecharAula,
+            api: Atividade(widget.auth),
+            concluida: () {
+              renovar();
+            },
+          ),
+    fecharDetalhe: fecharAula,
     nome: widget.nome,
     sair: widget.onLogout,
     aSair: widget.aSair,
     perfil: (_) => PerfilScreen(
+      key: ValueKey(revisao),
       servico: perfilService,
       nome: widget.nome,
       sair: widget.onLogout,
       aSair: widget.aSair,
     ),
     inicio: (onAprender) => HomeScreen(
+      key: ValueKey(revisao),
       servico: inicioService,
       onAprender: onAprender,
       onAbrirModelo: detalhe,
@@ -132,13 +171,13 @@ class _CatalogoPageState extends State<CatalogoPage> {
       builder: (_) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 650),
-          child: FutureBuilder<List<Dados>>(
-            future: carga,
+          child: FutureBuilder<(List<Dados>, ProgressoInicio)>(
+            future: carga ??= carregar(),
             builder: (ctx, s) {
               if (s.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
-              if (s.hasError || s.data!.isEmpty) {
+              if (s.hasError || s.data!.$1.isEmpty) {
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -156,15 +195,23 @@ class _CatalogoPageState extends State<CatalogoPage> {
                   ),
                 );
               }
-              final modelos = s.data!;
+              final modelos = s.data!.$1;
               final temas = modelos
                   .map((m) => m['tema']['nome'] as String)
                   .toSet();
-              final visiveis = modelos.where(
-                (m) => tema == null || m['tema']['nome'] == tema,
-              );
+              final visiveis = modelos.where((m) {
+                final correspondeTema =
+                    tema == null || m['tema']['nome'] == tema;
+
+                final correspondeNivel =
+                    dificuldade == null ||
+                    NivelInicio.ler(m['nivel']['nome']) == dificuldade;
+
+                return correspondeTema && correspondeNivel;
+              }).toList();
               return ListView(
-                padding: const EdgeInsets.all(20),
+                controller: scrollCatalogo,
+                padding: const EdgeInsets.all(22),
                 children: [
                   Row(
                     children: [
@@ -191,44 +238,81 @@ class _CatalogoPageState extends State<CatalogoPage> {
                     style: AppTextStyles.pageTitle,
                   ),
                   const SizedBox(height: 18),
+                  Text(
+                    'Temas',
+                    style: AppTextStyles.pageTitle.copyWith(fontSize: 20),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: [
                       for (final t in <String?>[null, ...temas])
                         ChoiceChip(
-                          label: Text(t ?? 'Todos'),
+                          label: Text(textoCatalogo(t ?? 'Todos')),
                           selected: tema == t,
                           onSelected: (_) => setState(() => tema = t),
                         ),
                     ],
                   ),
                   const SizedBox(height: 20),
+                  Text(
+                    'Dificuldade',
+                    style: AppTextStyles.pageTitle.copyWith(fontSize: 20),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final nivel in NivelInicio.values)
+                        ChoiceChip(
+                          label: Text(nivel.titulo),
+                          selected: dificuldade == nivel,
+                          onSelected: (selecionado) {
+                            setState(() {
+                              dificuldade = selecionado ? nivel : null;
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  if (visiveis.isEmpty)
+                    Column(
+                      children: [
+                        const SizedBox(height: 24),
+                        const Icon(
+                          Icons.search_off,
+                          size: 44,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Não existem modelos com estes filtros.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.body,
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              tema = null;
+                              dificuldade = null;
+                            });
+                          },
+                          child: const Text('Limpar filtros'),
+                        ),
+                      ],
+                    ),
+
                   for (final m in visiveis)
-                    Card(
-                      color: AppColors.surface,
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(12),
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.border,
-                          child: Icon(switch (m['tema']['nome']) {
-                            'Animais' => Icons.pets,
-                            'Flores' => Icons.local_florist,
-                            'Anime' => Icons.auto_awesome,
-                            _ => Icons.palette_outlined,
-                          }, color: AppColors.primary),
-                        ),
-                        title: Text(
-                          m['titulo'],
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          "${m['nivel']['nome']} · ${m['pontuacao_maxima']} pts",
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => detalhe(m),
-                      ),
+                    CartaoAula(
+                      modelo: m,
+                      abrir:
+                          NivelInicio.ler(m['nivel']['nome']).index <=
+                              s.requireData.$2.nivel.index
+                          ? () => detalhe(m)
+                          : null,
                     ),
                 ],
               );

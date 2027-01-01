@@ -8,6 +8,7 @@ import 'package:ceramica_lab/services/notificacoes_service.dart';
 
 import 'botao_notificacoes.dart';
 import 'level_card.dart';
+import 'continuar.dart';
 import 'score_card.dart';
 import 'missoes_recomendadas.dart';
 
@@ -90,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final dados = snapshot.requireData;
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
 
               children: [
                 // Apresentação
@@ -108,6 +109,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 20),
 
+                if (dados.conta != null)
+                  Continuar(
+                    auth: widget.servico.auth,
+                    conta: dados.conta!,
+                    atualizar: atualizar,
+                  ),
                 // Missões recomendadas
                 MissoesRecomendadas(
                   servico: widget.servico,

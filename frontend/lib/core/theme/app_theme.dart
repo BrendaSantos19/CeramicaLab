@@ -23,6 +23,18 @@ abstract final class AppTheme {
             onPrimary: AppColors.white,
             onSurface: AppColors.textPrimary,
             outline: AppColors.border,
+            surfaceContainerLowest: AppColors.surface,
+            surfaceContainerLow: AppColors.surface,
+            surfaceContainer: AppColors.surface,
+            surfaceContainerHigh: AppColors.surface,
+            surfaceContainerHighest: AppColors.background,
+            onSurfaceVariant: AppColors.textPrimary,
+            outlineVariant: AppColors.border,
+            secondaryContainer: AppColors.border,
+            onSecondaryContainer: AppColors.textPrimary,
+            primaryContainer: AppColors.background,
+            onPrimaryContainer: AppColors.textPrimary,
+            surfaceTint: Colors.transparent,
           ),
 
       textTheme: const TextTheme(

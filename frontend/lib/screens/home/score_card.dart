@@ -25,13 +25,7 @@ class ScoreCard extends StatelessWidget {
 
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              'Pontuação',
-
-              style: AppTextStyles.pageTitle.copyWith(fontSize: 18 * scale),
-            ),
-          ),
+          Expanded(child: Text('Pontuação', style: AppTextStyles.sectionTitle)),
 
           Expanded(
             child: Text(
@@ -41,7 +35,7 @@ class ScoreCard extends StatelessWidget {
 
               style: AppTextStyles.body.copyWith(
                 fontFamily: 'Lora',
-                fontSize: 20 * scale,
+                fontSize: AppTextStyles.sectionTitle.fontSize,
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -29,6 +29,9 @@ abstract final class AppTextStyles {
     color: AppColors.secondary,
   );
 
+  static final sectionTitle = pageTitle.copyWith(fontSize: 19);
+  static final missionTitle = pageTitle.copyWith(fontSize: 14);
+  static final sectionSubtitle = caption.copyWith(color: AppColors.textPrimary);
   // Logótipo do cabeçalho
   static const TextStyle logo = TextStyle(
     fontFamily: 'Lora',

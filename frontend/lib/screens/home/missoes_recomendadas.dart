@@ -1,6 +1,8 @@
+import 'cartao_missao.dart';
+
+import 'package:ceramica_lab/core/utils/texto_catalogo.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../services/catalogo.dart';
 import '../../services/inicio_service.dart';
@@ -41,10 +43,7 @@ class _MissoesRecomendadasState extends State<MissoesRecomendadas> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        'Missões recomendadas',
-        style: AppTextStyles.pageTitle.copyWith(fontSize: 19),
-      ),
+      Text('Missões recomendadas', style: AppTextStyles.sectionTitle),
       const SizedBox(height: 8),
       FutureBuilder<List<Dados>>(
         future: pedido,
@@ -101,73 +100,15 @@ class _CartaoMissao extends StatelessWidget {
     required this.onAbrir,
   });
 
-  // Só usar fotografias que correspondem ao modelo do protótipo.
-  static const fotos = {
-    'gatinho sentado': 'missao_gato',
-    'prato floral': 'missao_prato',
-    'cogumelos da floresta': 'missao_cogumelos',
-  };
-
   @override
   Widget build(BuildContext context) {
-    final titulo = modelo['titulo'] as String;
+    final titulo = textoCatalogo(modelo['titulo']);
     final pontos = modelo['pontuacao_maxima'] as int;
-    final foto = fotos[titulo.trim().toLowerCase()];
-    return Semantics(
-      button: true,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onAbrir,
-          child: Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        titulo,
-                        style: AppTextStyles.pageTitle.copyWith(fontSize: 14),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${nivel.titulo} · Até $pontos ${pontos == 1 ? 'ponto' : 'pontos'}',
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: 88,
-                height: 56,
-                child: foto == null
-                    ? const Icon(
-                        Icons.palette_outlined,
-                        color: AppColors.primary,
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          'assets/images/$foto.png',
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return CartaoMissao(
+      titulo: titulo,
+      subtitulo:
+          '${nivel.titulo} · Até $pontos ${pontos == 1 ? 'ponto' : 'pontos'}',
+      onAbrir: onAbrir,
     );
   }
 }

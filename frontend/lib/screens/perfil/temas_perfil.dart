@@ -1,3 +1,4 @@
+import 'package:ceramica_lab/core/utils/texto_catalogo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ceramica_lab/services/perfil_service.dart';
 import 'package:ceramica_lab/services/catalogo.dart';
@@ -81,7 +82,7 @@ class _TemasPerfilState extends State<TemasPerfil> {
               children: [
                 for (final tema in s.data!)
                   FilterChip(
-                    label: Text(tema['nome'] as String),
+                    label: Text(textoCatalogo(tema['nome'])),
                     selected: escolhidos.contains(tema['id']),
                     onSelected: ocupado
                         ? null

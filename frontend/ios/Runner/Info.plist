@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSPhotoLibraryUsageDescription</key>
+	<key>NSCameraUsageDescription</key>
+    <string>Fotografar a tua peça nas etapas da missão.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
 <string>Escolhe uma fotografia da tua galeria para o perfil do Cerâmica Lab.</string>
 <key>GIDClientID</key>
 <string>$(GOOGLE_IOS_CLIENT_ID)</string>

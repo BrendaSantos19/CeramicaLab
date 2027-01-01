@@ -1,3 +1,4 @@
+import 'package:ceramica_lab/core/utils/texto_catalogo.dart';
 import 'package:ceramica_lab/core/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ceramica_lab/services/perfil_service.dart';
@@ -105,7 +106,7 @@ class _MedalhasPerfilState extends State<MedalhasPerfil> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  acentuar(m.nome),
+                                  textoCatalogo(m.nome),
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.body.copyWith(
                                     fontSize: largura < 90 ? 13 : 14,
@@ -142,7 +143,7 @@ class _MedalhasPerfilState extends State<MedalhasPerfil> {
           children: [
             imagem(m, 96),
             Text(
-              acentuar(m.nome),
+              textoCatalogo(m.nome),
               textAlign: TextAlign.center,
               style: AppTextStyles.pageTitle,
             ),
@@ -158,7 +159,7 @@ class _MedalhasPerfilState extends State<MedalhasPerfil> {
             ),
             if (m.descricao?.isNotEmpty == true) ...[
               const SizedBox(height: 8),
-              Text(acentuar(m.descricao!)),
+              Text(textoCatalogo(m.descricao!)),
             ],
             const SizedBox(height: 14),
             const Text(
@@ -167,7 +168,7 @@ class _MedalhasPerfilState extends State<MedalhasPerfil> {
             ),
             Text(
               m.criterio?.isNotEmpty == true
-                  ? acentuar(m.criterio!)
+                  ? textoCatalogo(m.criterio!)
                   : 'Pontuação necessária · ${m.pontos}',
             ),
             if (m.data != null) ...[
@@ -188,9 +189,3 @@ class _MedalhasPerfilState extends State<MedalhasPerfil> {
     );
   }
 }
-
-String acentuar(String valor) => valor
-    .replaceAll('Primeira Peca', 'Primeira Peça')
-    .replaceAll('primeira peca', 'primeira peça')
-    .replaceAll('submissao', 'submissão')
-    .replaceAll('concluida', 'concluída');
