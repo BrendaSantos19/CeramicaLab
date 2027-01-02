@@ -30,6 +30,17 @@ class UtilizadorSubmissao extends Model
         ];
     }
 
+    public static function paraVenda(Utilizador $conta): \Illuminate\Database\Eloquent\Builder
+    {
+        return self::where('utilizador_id', $conta->getKey())
+            ->where('estado_geral', 'Concluido')
+            ->whereIn('modelo_id', Modelo::permitidos($conta))
+            ->whereNotIn('id', Produto::whereNotNull('submissao_id')
+                ->where(fn ($q) => $q->whereNotIn('estado', ['Indisponivel','Vendido'])
+                    ->orWhere('estado_moderacao','!=','ativo'))
+                ->select('submissao_id'));
+    }
+
     public function utilizador()
     {
         return $this->belongsTo(Utilizador::class, 'utilizador_id');

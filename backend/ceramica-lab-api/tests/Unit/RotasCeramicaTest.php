@@ -10,6 +10,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
+    Storage::fake('local');
     app()->bind(\App\Services\AvaliacaoService::class, \Tests\AvaliacaoFixa::class);
     // Sem RefreshDatabase. Nenhum acesso à ligação do projeto.
     config(['database.default' => 'rotas', 'database.connections' => [
@@ -71,8 +72,13 @@ beforeEach(function () {
         $this->withToken($token);
     };
     ($this->entrar)(1);
-    $this->produto = ['utilizador_id' => 1, 'submissao_id' => 1, 'upload_id' => 6, 'titulo' => 'Rosa', 'descricao' => 'Flor', 'preco_final' => 20, 'custo_envio' => 3, 'custo_materiais' => 2];
-    $this->anunciar = fn () => $this->postJson('/api/produtos', $this->produto)->assertCreated();
+    config(['app.key'=>'base64:'.base64_encode(random_bytes(32))]);
+    $this->produto = ['quantidade'=>1,'email_contacto'=>'loja@example.org','utilizador_id' => 1, 'submissao_id' => 1, 'upload_id' => 6, 'titulo' => 'Rosa', 'descricao' => 'Flor', 'preco_final' => 20, 'custo_envio' => 3, 'custo_materiais' => 2];
+    $this->anunciar = function () {
+        $this->postJson('/api/produtos', $this->produto)->assertCreated()->assertJsonPath('data.estado_moderacao', 'oculto');
+        // Simular aprovação nos cenários que exigem um anúncio público.
+        DB::table('produto')->where('submissao_id', 1)->update(['estado_moderacao'=>'ativo']);
+    };
 });
 
 it('preserva a missão mas bloqueia os percursos acima do nível', function () {
@@ -141,7 +147,8 @@ it('cria, consulta, edita e remove anúncio', function () {
     $this->postJson('/api/produtos', $this->produto)->assertStatus(400);
     $this->getJson('/api/produtos')->assertOk()->assertJsonCount(1);
     $this->putJson('/api/produtos/1', ['titulo' => 'Novo'] + $this->produto)->assertOk();
-    $this->getJson('/api/produtos/1')->assertOk()->assertJsonPath('titulo', 'Novo');
+    $this->getJson('/api/produtos/1')->assertNotFound();
+    $this->getJson('/api/meus-anuncios')->assertOk()->assertJsonPath('0.titulo', 'Novo')->assertJsonPath('0.estado_moderacao','oculto');
     $this->deleteJson('/api/produtos/1')->assertOk();
     $this->getJson('/api/produtos/1')->assertNotFound();
 });
@@ -312,6 +319,8 @@ it('guarda e associa fotografias privadas ou publicadas', function () {
     $this->postJson('/api/posts', ['legenda' => 'Teste', 'upload_id' => $ids['publicacao']])->assertUnprocessable();
     auth()->forgetGuards();
     $this->withoutToken();
+    $this->getJson('/api/imagens/'.$ids['produto'])->assertNotFound();
+    DB::table('produto')->update(['estado_moderacao'=>'ativo']);
     foreach (['publicacao', 'produto'] as $tipo) {
         $this->getJson('/api/imagens/'.$ids[$tipo])->assertOk();
     }
@@ -582,3 +591,168 @@ it('protege o envio sem registar progresso nem consumir IA real', function ($cen
     ['copia',422,'foto_repetida'], ['angulo',422,'foto_repetida'],
     ['simultaneo',423,'em_curso'], ['quota',429,'limite_diario'],
 ]);
+
+it('lista apenas peças próprias concluídas, permitidas e sem anúncio', function () {
+    DB::table('utilizador_submissao')->insert([
+        ['id'=>2,'utilizador_id'=>2,'modelo_id'=>1,'estado_geral'=>'Concluido'],
+        ['id'=>3,'utilizador_id'=>1,'modelo_id'=>1,'estado_geral'=>'Em Progresso'],
+    ]);
+    $this->getJson('/api/pecas-para-venda')->assertOk()->assertExactJson([['id'=>1,'titulo'=>'Rosa']]);
+    ($this->anunciar)();
+    DB::table('produto')->update(['estado'=>'Vendido','estado_moderacao'=>'oculto']);
+    $this->getJson('/api/pecas-para-venda')->assertOk()->assertExactJson([]);
+});
+
+it('permite anúncios sem descrição e conserva o texto numa edição parcial', function () {
+    $dados = $this->produto;
+    unset($dados['descricao']);
+    $this->postJson('/api/produtos', $dados)->assertCreated();
+    expect(DB::table('produto')->value('descricao'))->toBe('');
+    $this->putJson('/api/produtos/1', $this->produto)->assertOk();
+    $this->putJson('/api/produtos/1', $dados)->assertOk();
+    expect(DB::table('produto')->value('descricao'))->toBe('Flor');
+    $this->putJson('/api/produtos/1', $dados + ['descricao'=>null])->assertOk();
+    expect(DB::table('produto')->value('descricao'))->toBe('');
+});
+
+it('obtém o modelo da peça sem expor o consumo ou aceitar peças de terceiros ou anunciadas', function () {
+    config(['services.azure_openai.enabled'=>true]);
+    $ia=$this->mock(\App\Services\AzureOpenAIService::class);
+    $ia->shouldReceive('conversar')->once()->withArgs(function($id,$mensagens){
+        $dados=json_decode($mensagens[1]['content'],true);
+        return $dados['titulo']==='Rosa' && $dados['dificuldade']==='Iniciante';
+    })->andReturn(['mensagem'=>'{"preco_sugerido":10,"justificacao":"Boa margem."}']);
+    $s=app(\App\Services\SugestaoPrecoService::class);
+    $conta=Utilizador::findOrFail(1);
+    expect($s->sugerirParaPeca($conta,1,5,2))->not->toHaveKey('tokens_total');
+    DB::table('utilizador_submissao')->insert([
+        ['id'=>2,'utilizador_id'=>2,'modelo_id'=>1,'estado_geral'=>'Concluido'],
+        ['id'=>3,'utilizador_id'=>1,'modelo_id'=>1,'estado_geral'=>'Em Progresso'],
+    ]);
+    ($this->anunciar)();
+    foreach([1,2,3] as $id){
+        expect(fn()=>$s->sugerirParaPeca($conta,$id,5,2))->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    }
+});
+
+it('mantém a sugestão desativada e valida antes de chamar a IA', function () {
+    config(['services.azure_openai.enabled' => false]);
+    $this->mock(\App\Services\AzureOpenAIService::class)->shouldNotReceive('conversar');
+    $rota = '/api/produtos/sugerir-preco';
+    $dados = ['submissao_id'=>1,'custo_materiais'=>5,'custo_envio'=>0];
+    $this->postJson($rota, $dados)->assertStatus(503)->assertJsonPath('codigo','ia_desativada');
+    $this->postJson($rota, [])->assertUnprocessable()->assertJsonValidationErrors(array_keys($dados));
+    $this->postJson($rota, ['custo_materiais'=>-1,'custo_envio'=>'0.001']+$dados)
+        ->assertUnprocessable()->assertJsonValidationErrors(['custo_materiais','custo_envio']);
+});
+
+it('sugere o preço da peça da conta autenticada sem criar anúncio e limita repetições', function () {
+    config(['services.azure_openai.enabled' => true]);
+    $this->mock(\App\Services\AzureOpenAIService::class)->shouldReceive('conversar')->once()
+        ->andReturn(['mensagem'=>'{"preco_sugerido":18,"justificacao":"Margem."}','tokens_total'=>60]);
+    $rota = '/api/produtos/sugerir-preco';
+    $dados = ['submissao_id'=>1,'custo_materiais'=>'5.20','custo_envio'=>'3.50'];
+    $this->postJson($rota, ['submissao_id'=>999]+$dados)->assertNotFound();
+    for ($i=0; $i<4; $i++) {
+        $this->postJson($rota,$dados)->assertOk()->assertExactJson(['data'=>[
+            'custo_total'=>8.7,'preco_sugerido'=>18,'justificacao'=>'Margem.',
+        ]]);
+    }
+    $this->postJson($rota,$dados)->assertStatus(429);
+    expect(DB::table('produto')->count())->toBe(0);
+});
+
+it('não expõe erros internos da sugestão de preço', function ($status, $codigo) {
+    config(['services.azure_openai.enabled' => true]);
+    $erro = $codigo === 'limite_diario'
+        ? new \App\Services\LimiteDiarioIA('privado',429)
+        : new RuntimeException('privado',$status === 503 ? 401 : $status);
+    $this->mock(\App\Services\AzureOpenAIService::class)->shouldReceive('conversar')->once()->andThrow($erro);
+    $this->postJson('/api/produtos/sugerir-preco',['submissao_id'=>1,'custo_materiais'=>5,'custo_envio'=>0])
+        ->assertStatus($status)->assertJsonPath('codigo',$codigo)->assertDontSee('privado');
+})->with([[429,'limite_diario'],[429,'sugestao_indisponivel'],[423,'sugestao_indisponivel'],[503,'sugestao_indisponivel']]);
+
+it('reserva a peça para revisão e impede publicação direta e duplicação', function () {
+    $dados = ['estado_moderacao'=>'ativo', 'preco_final'=>'1.20'] + $this->produto;
+    unset($dados['utilizador_id'], $dados['descricao']);
+    $this->postJson('/api/produtos', $dados)->assertCreated()->assertJsonPath('data.estado_moderacao', 'oculto');
+    $this->getJson('/api/produtos')->assertJsonCount(0);
+    $this->getJson('/api/produtos/1')->assertNotFound();
+    $this->getJson('/api/pecas-para-venda')->assertExactJson([]);
+    $this->postJson('/api/produtos', $dados)->assertStatus(400);
+    $this->assertDatabaseCount('produto', 1);
+});
+
+it('recusa custos inválidos e peças em curso', function () {
+    $this->postJson('/api/produtos', ['custo_envio'=>'0.001'] + $this->produto)->assertUnprocessable();
+    DB::table('utilizador_submissao')->update(['estado_geral'=>'Em Progresso']);
+    $this->postJson('/api/produtos', $this->produto)->assertStatus(400);
+    $this->assertDatabaseCount('produto', 0);
+});
+
+it('separa anúncios por conta e exige sessão', function () {
+    ($this->anunciar)();
+    $this->getJson('/api/meus-anuncios')->assertOk()->assertJsonCount(1)->assertJsonMissingPath('0.comprador_id');
+    ($this->entrar)(2);
+    $this->getJson('/api/meus-anuncios')->assertExactJson([]);
+    auth()->forgetGuards();
+    $this->withoutToken()->getJson('/api/meus-anuncios')->assertUnauthorized();
+});
+
+it('preserva anúncios indisponíveis e removidos', function ($estado,$moderacao) {
+    ($this->anunciar)();
+    DB::table('produto')->update(['estado'=>$estado,'estado_moderacao'=>$moderacao]);
+    $this->putJson('/api/produtos/1',$this->produto)->assertStatus(409);
+    $this->deleteJson('/api/produtos/1')->assertStatus(409);
+    $this->assertDatabaseCount('produto',1);
+})->with([['Indisponivel','ativo'],['Disponivel','removido']]);
+it('reserva o WhatsApp ao comprador autenticado de uma peça ativa', function () {
+    config(['app.key'=>'base64:'.base64_encode(random_bytes(32))]);
+    $this->produto['whatsapp'] = '+351900000000';
+    $this->postJson('/api/produtos',$this->produto)->assertCreated();
+    $this->getJson('/api/meus-anuncios')->assertOk()->assertJsonPath('0.whatsapp',$this->produto['whatsapp']);
+    expect(Storage::disk('local')->get('contactos/1/1.enc'))->not->toContain('+351900000000');
+    ($this->entrar)(2);
+    $this->getJson('/api/produtos/1/contacto')->assertNotFound();
+    DB::table('produto')->update(['estado_moderacao'=>'ativo']);
+    $this->getJson('/api/produtos')->assertJsonPath('0.vendedor.nome','Teste')->assertJsonMissingPath('0.whatsapp')->assertJsonMissingPath('0.custo_materiais');
+    $this->getJson('/api/produtos/1/contacto')->assertOk()->assertJsonPath('whatsapp','+351900000000');
+    ($this->entrar)(1);
+    $this->getJson('/api/produtos/1/contacto')->assertForbidden();
+    $this->produto = array_diff_key($this->produto, ['whatsapp'=>true]);
+    $this->putJson('/api/produtos/1',['whatsapp'=>null]+$this->produto)->assertOk();
+    Storage::disk('local')->assertExists('contactos/1/1.enc');
+    $this->getJson('/api/meus-anuncios')->assertJsonPath('0.whatsapp',null)->assertJsonPath('0.email_contacto','loja@example.org');
+    auth()->forgetGuards();
+    $this->withoutToken()->getJson('/api/produtos/1/contacto')->assertUnauthorized();
+});
+
+it('recusa contactos fora do formato internacional',function(){
+    $this->postJson('/api/produtos',['whatsapp'=>'https://example.com']+$this->produto)->assertUnprocessable();
+});
+it('controla vendas parciais, concorrentes e esgotamento',function(){
+    $this->produto['quantidade']=3;
+    ($this->anunciar)();
+    $rota='/api/produtos/1/vendas';
+    ($this->entrar)(2);
+    $this->postJson($rota,['quantidade'=>1,'anterior'=>3])->assertNotFound();
+    $this->getJson('/api/produtos/1/contacto')->assertJsonPath('email_contacto','loja@example.org');
+    ($this->entrar)(1);
+    $this->postJson($rota,['quantidade'=>4,'anterior'=>3])->assertStatus(422);
+    $this->postJson($rota,['quantidade'=>2,'anterior'=>3])->assertJsonPath('quantidade',1);
+    $this->postJson($rota,['quantidade'=>1,'anterior'=>3])->assertStatus(409);
+    $this->getJson('/api/produtos')->assertJsonPath('0.quantidade',1)->assertJsonMissingPath('0.email_contacto');
+    $this->postJson($rota,['quantidade'=>1,'anterior'=>1])->assertJsonPath('vendidas',3);
+    $this->getJson('/api/produtos')->assertJsonCount(0);
+    $this->getJson('/api/meus-anuncios')->assertJsonPath('0.quantidade',0);
+    $this->getJson('/api/pecas-para-venda')->assertJsonPath('0.id',1);
+    $this->postJson('/api/produtos',$this->produto)->assertCreated()->assertJsonPath('data.estado_moderacao','oculto');
+    $this->getJson('/api/pecas-para-venda')->assertExactJson([]);
+    $this->getJson('/api/meus-anuncios')->assertJsonCount(2)->assertJsonPath('1.vendidas',3);
+});
+
+it('exige contacto e valida quantidade',function(){
+    foreach ([['email_contacto'=>null],['whatsapp'=>'+35176539'],['email_contacto'=>'invalido'],['quantidade'=>0]] as $erro) {
+        $this->postJson('/api/produtos',$erro+$this->produto)->assertUnprocessable();
+    }
+});

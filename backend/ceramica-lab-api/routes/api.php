@@ -71,6 +71,11 @@ Route::middleware(['auth:sanctum', ContaApi::class])->group(function () {
     Route::get('/seguir', [SeguirController::class, 'index']);
     Route::post('/seguir', [SeguirController::class, 'seguir']);
     Route::delete('/seguir', [SeguirController::class, 'deixarSeguir']);
+    Route::get('/pecas-para-venda', [ProdutoController::class, 'elegiveis']);
+    Route::post('/produtos/sugerir-preco', [ProdutoController::class, 'sugerirPreco'])->middleware('throttle:5,1,precos:');
+    Route::get('/produtos/{id}/contacto', [ProdutoController::class, 'contacto'])->middleware('throttle:10,1,contactos:');
+    Route::post('/produtos/{id}/vendas', [ProdutoController::class, 'vender']);
+    Route::get('/meus-anuncios', [ProdutoController::class, 'meus']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
     Route::put('/produtos/{id}', [ProdutoController::class, 'update']);
     Route::delete('/produtos/{id}', [ProdutoController::class, 'destroy']);
