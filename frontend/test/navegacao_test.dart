@@ -35,6 +35,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Navegacao(
+            loja: const Text('Peças à venda'),
             nome: 'Brenda',
             sair: () {
               saiu = true;
@@ -56,7 +57,7 @@ void main() {
       expect(find.text('Chat em desenvolvimento'), findsOneWidget);
       await tocar('Comunidade');
       await tocar('Loja');
-      expect(find.text('Comunidade em desenvolvimento'), findsOneWidget);
+      expect(find.text('Peças à venda'), findsOneWidget);
       await tester.tap(find.byTooltip('Início'));
       await tester.pumpAndSettle();
       expect(find.text('Explorar aprendizagem'), findsOneWidget);

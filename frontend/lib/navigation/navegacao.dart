@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 
-enum Destino { inicio, aprender, chat, comunidade, perfil }
+enum Destino { inicio, aprender, chat, comunidade, loja, perfil }
 
 class Navegacao extends StatefulWidget {
   final String nome;
@@ -11,6 +11,7 @@ class Navegacao extends StatefulWidget {
   final bool aSair;
   final Widget catalogo;
   final Widget? comunidade;
+  final Widget? loja;
   final Widget? chat;
   final Widget? detalhe;
   final VoidCallback? fecharDetalhe;
@@ -23,6 +24,7 @@ class Navegacao extends StatefulWidget {
     required this.aSair,
     required this.catalogo,
     this.comunidade,
+    this.loja,
     this.chat,
     this.detalhe,
     this.fecharDetalhe,
@@ -119,6 +121,10 @@ class _NavegacaoState extends State<Navegacao> {
                             const Center(
                               child: Text('Comunidade em desenvolvimento'),
                             ),
+                          if (atual == Destino.loja && widget.loja != null)
+                            widget.loja!
+                          else
+                            const SizedBox.shrink(),
                           if (atual == Destino.perfil && widget.perfil != null)
                             widget.perfil!(context)
                           else
@@ -325,7 +331,7 @@ class BarraInferior extends StatelessWidget {
         item('Aprender', 'aprender', Destino.aprender),
         item('Chat', 'chat', Destino.chat),
         item('Comunidade', 'comunidade', Destino.comunidade),
-        item('Loja', 'loja', null),
+        item('Loja', 'loja', Destino.loja),
       ],
     ),
   );

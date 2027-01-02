@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'services/produtos.dart';
+import 'screens/loja.dart';
 import 'screens/learning/detalhe_aula.dart';
 import 'services/atividade.dart';
 import 'screens/comunidade.dart';
@@ -82,6 +86,9 @@ class CatalogoPage extends StatefulWidget {
 }
 
 class _CatalogoPageState extends State<CatalogoPage> {
+  late final lojaApi = kDebugMode && const bool.fromEnvironment('LOJA_ENSAIO')
+      ? LojaLocal(widget.auth)
+      : Atividade(widget.auth);
   late final InicioService inicioService = InicioService(widget.auth);
   late final PerfilService perfilService = PerfilService(widget.auth);
   Future<(List<Dados>, ProgressoInicio)> carregar() =>
@@ -133,6 +140,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
   @override
   Widget build(BuildContext context) => Navegacao(
+    loja: Loja.api(lojaApi),
     comunidade: Comunidade(Atividade(widget.auth)),
     chat: Conversas(
       Atividade(widget.auth),

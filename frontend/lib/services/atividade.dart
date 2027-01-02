@@ -31,7 +31,8 @@ class Atividade {
           .timeout(const Duration(seconds: 45));
       if (resposta.statusCode < 200 || resposta.statusCode >= 300) {
         String? codigo;
-        if (uri.path.endsWith('/etapas/avaliar')) {
+        if (uri.path.endsWith('/etapas/avaliar') ||
+            uri.path.endsWith('/produtos/sugerir-preco')) {
           try {
             final erro = jsonDecode(utf8.decode(resposta.bodyBytes));
             if (erro is Map && erro['codigo'] is String) {
