@@ -2,7 +2,7 @@
 
 ## Âmbito
 
-Flutter e Laravel usam o esquema existente. Ao começar, o servidor cria ou retoma a submissão e associa a conversa da conta para esse modelo. O chat pode usar o Azure OpenAI quando ativado no Laravel. O Laravel avalia a fotografia antes de aceitar a confirmação da etapa. Sem IA disponível, a aplicação conserva o progresso e não atribui uma nota simulada. A loja fica pendente.
+Flutter e Laravel usam o esquema existente. Ao começar, o servidor cria ou retoma a submissão e associa a conversa da conta para esse modelo. O chat pode usar o Azure OpenAI quando ativado no Laravel. O Laravel avalia a fotografia antes de aceitar a confirmação da etapa. Sem IA disponível, a aplicação conserva o progresso e não atribui uma nota simulada. O percurso de venda está descrito em [Loja](Loja.md).
 
 ## Arranque Android
 
